@@ -905,7 +905,8 @@ function themeEscape(value) {
   return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function themeLuminance(hex) {
-  const channels=hex.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+  const normalized=expandHex(hex).slice(1,7);
+  const channels=normalized.match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
   return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
 }
 function getCustomThemes() {
@@ -998,9 +999,10 @@ function renderThemeList(query='') {
 function renderThemeEditor() {
   $('themeColorEditor').innerHTML=THEME_FIELDS.map(field=>{
     const value=activeThemeColors[field.key];
+    const picker=pickerHex(value);
     return '<label class="theme-color-field"><span class="theme-color-label"><strong>'+field.label+'</strong><small>'+field.jp+' · '+field.hint+'</small></span>'+
       '<input type="color" data-theme-picker="'+field.key+'" value="'+picker+'" aria-label="'+field.label+' color">'+
-      '<input type="text" inputmode="text" maxlength="7" spellcheck="false" data-theme-hex="'+field.key+'" value="'+value+'" aria-label="'+field.label+' HEX"></label>';
+      '<input type="text" inputmode="text" maxlength="9" spellcheck="false" data-theme-hex="'+field.key+'" value="'+value+'" aria-label="'+field.label+' HEX"></label>';
   }).join('');
   updateThemeEditorPreview();
 }
@@ -1098,7 +1100,7 @@ $('themeColorEditor').addEventListener('input',event=>{
   if(validHex(value)) {
     const picker=$('themeColorEditor').querySelector('[data-theme-picker="'+key+'"]');
     const hex=$('themeColorEditor').querySelector('[data-theme-hex="'+key+'"]');
-    if(picker && event.target!==picker) picker.value=value;
+    if(picker && event.target!==picker) picker.value=pickerHex(value);
     if(hex && event.target!==hex) hex.value=value;
     setThemeColor(key,value);
   }
