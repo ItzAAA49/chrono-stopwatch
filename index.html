@@ -356,6 +356,42 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
 .colorful-theme-mode .lapval.best { color:var(--colorful-error)!important; }
 .colorful-theme-mode .lapval.worst { color:var(--colorful-error-extra)!important; }
 
+
+body::before {
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:var(--theme-wallpaper,none); background-position:center;
+  background-repeat:no-repeat; background-size:var(--theme-wallpaper-fit,cover);
+  filter:blur(var(--theme-wallpaper-blur,0px)) brightness(var(--theme-wallpaper-brightness,1)) saturate(var(--theme-wallpaper-saturate,1));
+  opacity:var(--theme-wallpaper-opacity,.45);
+}
+body>.wrap,body>.toast { position:relative; z-index:1; }
+.theme-background-editor { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; }
+.theme-background-url,.theme-background-file {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:8px 0; color:var(--muted); font-size:10px;
+}
+.theme-background-url input[type=url] {
+  width:min(68%,430px); min-width:0; padding:8px 9px; border:1px solid var(--line);
+  border-radius:6px; background:var(--panel-alt); color:var(--text); font:inherit; font-size:11px;
+}
+.theme-background-file input { max-width:65%; color:var(--text); font-size:10px; }
+.theme-background-fit { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0; }
+.theme-background-fit button {
+  padding:6px 10px; border:1px solid var(--line); border-radius:6px;
+  background:var(--panel-alt); color:var(--muted); cursor:pointer; font:inherit; font-size:10px;
+}
+.theme-background-fit button.active { background:var(--soft); color:var(--accent); border-color:var(--accent); }
+.theme-background-fit button:last-child { margin-left:auto; }
+.theme-background-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.theme-background-filters label { display:grid; grid-template-columns:1fr auto; gap:5px; color:var(--muted); font-size:10px; }
+.theme-background-filters output { color:var(--text); font-variant-numeric:tabular-nums; }
+.theme-background-filters input { grid-column:1/-1; width:100%; accent-color:var(--accent); }
+@media(max-width:700px) {
+  .theme-background-url,.theme-background-file { align-items:stretch; flex-direction:column; gap:5px; }
+  .theme-background-url input[type=url],.theme-background-file input { width:100%; max-width:none; }
+  .theme-background-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">CHRONO<span>.</span></div><div class="sub">PRECISION TIMEKEEPER / STOPWATCH & TIMER</div></div><div class="top-actions"><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav><button class="theme-open-btn" id="themeOpenBtn" type="button">◐ テーマ</button></div></header>
 <main id="stopwatchView" class="grid">
 <div class="fullscreen-head">
@@ -415,7 +451,24 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
         <div><strong>カラーパレットエディター</strong><small>各色をカラーピッカーまたはHEXコードで個別に調整</small></div>
         <div class="theme-editor-preview" id="themeEditorPreview"></div>
       </div>
-      <div class="theme-color-editor" id="themeColorEditor"></div>
+      <section class="theme-background-editor">
+        <div class="theme-section-title"><strong>カスタム背景</strong><span>画像とフィルター</span></div>
+        <label class="theme-background-url">画像URL<input type="url" id="themeBackgroundUrl" placeholder="https://example.com/background.jpg" autocomplete="off"></label>
+        <label class="theme-background-file">端末内の画像<input type="file" id="themeBackgroundFile" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <div class="theme-background-fit" id="themeBackgroundFit">
+          <button type="button" class="active" data-bg-fit="cover">Cover</button>
+          <button type="button" data-bg-fit="contain">Contain</button>
+          <button type="button" data-bg-fit="stretch">Max</button>
+          <button type="button" id="themeBackgroundRemove">背景を削除</button>
+        </div>
+        <div class="theme-background-filters">
+          <label>ぼかし <output id="bgBlurOutput">0px</output><input type="range" id="bgBlur" min="0" max="20" step="1" value="0"></label>
+          <label>明るさ <output id="bgBrightnessOutput">1.00</output><input type="range" id="bgBrightness" min="0.3" max="1.8" step="0.05" value="1"></label>
+          <label>彩度 <output id="bgSaturateOutput">1.00</output><input type="range" id="bgSaturate" min="0" max="2.5" step="0.05" value="1"></label>
+          <label>不透明度 <output id="bgOpacityOutput">0.45</output><input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.45"></label>
+        </div>
+        <div class="theme-note">端末内画像はこのブラウザだけに保存されます。最大1.5MBまで。</div>
+      </section>
       <div class="theme-custom-name-row">
         <label>テーマ名<input type="text" id="customThemeName" maxlength="32" placeholder="My CHRONO theme"></label>
         <button type="button" class="theme-secondary-btn" id="themeLoadPresetBtn">プリセットから読み込む</button>
@@ -1303,6 +1356,111 @@ function handleSharedTheme() {
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && $('themeOverlay').classList.contains('open'))closeThemePicker();
 });
+
+const THEME_BACKGROUND_KEY='chronoThemeBackground_v1';
+function getBackgroundSettings() {
+  try {
+    const value=JSON.parse(themeStoreGet(THEME_BACKGROUND_KEY)||'{}');
+    return {
+      url:typeof value.url==='string'?value.url:'',
+      localImage:typeof value.localImage==='string'?value.localImage:'',
+      fit:['cover','contain','stretch'].includes(value.fit)?value.fit:'cover',
+      blur:Math.max(0,Math.min(20,Number(value.blur)||0)),
+      brightness:Math.max(.3,Math.min(1.8,Number(value.brightness)||1)),
+      saturate:Math.max(0,Math.min(2.5,Number(value.saturate)||1)),
+      opacity:Math.max(0,Math.min(1,value.opacity===undefined?.45:Number(value.opacity)))
+    };
+  } catch(error) {
+    return {url:'',localImage:'',fit:'cover',blur:0,brightness:1,saturate:1,opacity:.45};
+  }
+}
+function saveBackgroundSettings(settings) {
+  if(!themeStoreSet(THEME_BACKGROUND_KEY,JSON.stringify(settings))) {
+    toast('背景設定を保存できませんでした');return false;
+  }
+  applyBackgroundSettings(settings);
+  return true;
+}
+function safeBackgroundUrl(value) {
+  const trimmed=String(value||'').trim();
+  if(!trimmed)return '';
+  try {
+    const parsed=new URL(trimmed);
+    return parsed.protocol==='https:'||parsed.protocol==='http:'?parsed.href:'';
+  } catch(error) {return '';}
+}
+function applyBackgroundSettings(settings) {
+  const root=document.documentElement.style;
+  const image=settings.localImage||settings.url;
+  root.setProperty('--theme-wallpaper',image?'url('+JSON.stringify(image)+')':'none');
+  root.setProperty('--theme-wallpaper-fit',settings.fit==='stretch'?'100% 100%':settings.fit);
+  root.setProperty('--theme-wallpaper-blur',settings.blur+'px');
+  root.setProperty('--theme-wallpaper-brightness',String(settings.brightness));
+  root.setProperty('--theme-wallpaper-saturate',String(settings.saturate));
+  root.setProperty('--theme-wallpaper-opacity',String(settings.opacity));
+}
+function renderBackgroundSettings() {
+  const settings=getBackgroundSettings();
+  $('themeBackgroundUrl').value=settings.url;
+  ['cover','contain','stretch'].forEach(fit=>{
+    const button=$('themeBackgroundFit').querySelector('[data-bg-fit="'+fit+'"]');
+    if(button)button.classList.toggle('active',settings.fit===fit);
+  });
+  $('bgBlur').value=settings.blur;$('bgBlurOutput').textContent=settings.blur+'px';
+  $('bgBrightness').value=settings.brightness;$('bgBrightnessOutput').textContent=settings.brightness.toFixed(2);
+  $('bgSaturate').value=settings.saturate;$('bgSaturateOutput').textContent=settings.saturate.toFixed(2);
+  $('bgOpacity').value=settings.opacity;$('bgOpacityOutput').textContent=settings.opacity.toFixed(2);
+  applyBackgroundSettings(settings);
+}
+$('themeBackgroundUrl').addEventListener('change',()=>{
+  const settings=getBackgroundSettings();
+  const value=safeBackgroundUrl($('themeBackgroundUrl').value);
+  if($('themeBackgroundUrl').value.trim()&&!value) {
+    $('themeBackgroundUrl').value=settings.url;
+    toast('http または https の画像URLを入力してください');return;
+  }
+  settings.url=value;
+  saveBackgroundSettings(settings);
+});
+$('themeBackgroundFit').addEventListener('click',event=>{
+  const button=event.target.closest('[data-bg-fit]');
+  if(!button)return;
+  const settings=getBackgroundSettings();
+  settings.fit=button.dataset.bgFit;
+  saveBackgroundSettings(settings);renderBackgroundSettings();
+});
+['bgBlur','bgBrightness','bgSaturate','bgOpacity'].forEach(id=>{
+  $(id).addEventListener('input',()=>{
+    const settings=getBackgroundSettings();
+    const key={bgBlur:'blur',bgBrightness:'brightness',bgSaturate:'saturate',bgOpacity:'opacity'}[id];
+    settings[key]=Number($(id).value);
+    saveBackgroundSettings(settings);renderBackgroundSettings();
+  });
+});
+$('themeBackgroundFile').addEventListener('change',event=>{
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>1.5*1024*1024) {
+    toast('PNG/JPEG/WebP/GIFの1.5MB以下の画像を選択してください');event.target.value='';return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const settings=getBackgroundSettings();
+    settings.localImage=String(reader.result||'');
+    if(saveBackgroundSettings(settings))toast('端末内の背景画像を保存しました');
+  };
+  reader.onerror=()=>toast('画像を読み込めませんでした');
+  reader.readAsDataURL(file);
+});
+$('themeBackgroundRemove').onclick=()=>{
+  const settings=getBackgroundSettings();settings.url='';settings.localImage='';
+  if(saveBackgroundSettings(settings)) {
+    $('themeBackgroundUrl').value='';$('themeBackgroundFile').value='';
+    toast('背景画像を削除しました');
+  }
+};
+
+renderBackgroundSettings();
 loadSavedTheme();
 handleSharedTheme();
 renderLaps();
