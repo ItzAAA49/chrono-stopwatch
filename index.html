@@ -58,7 +58,7 @@ body{background:#f4f6f8;color:var(--text)}
   --bg:#f4f6f8; --panel:#ffffff; --panel-alt:#f5f7fa; --line:#d9dee5;
   --text:#20252d; --muted:#66717f; --accent:#2563eb; --accent2:#4f46e5;
   --soft:#edf3ff; --strong:#4b5563; --success:#15803d; --danger:#dc2626;
-  --shadow:0 2px 8px rgba(20,30,45,.045);
+  --shadow:0 2px 8px rgba(20,30,45,.045); --accent-contrast:#ffffff;
 }
 body { background:var(--bg); color:var(--text); transition:background .18s ease,color .18s ease; }
 .brand span,.fullscreen-brand span { color:var(--accent); }
@@ -70,7 +70,7 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
 .tab.active { background:var(--soft); color:var(--accent); }
 .btn { background:var(--panel-alt); color:var(--text); border-color:var(--line); }
 .btn:hover { background:var(--soft); }
-.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+.btn.primary { background:var(--accent); color:var(--accent-contrast); border-color:var(--accent); }
 .btn.primary:hover { filter:brightness(.94); background:var(--accent); }
 .btn.lap { color:var(--accent); background:var(--soft); border-color:var(--line); }
 .btn.danger { color:var(--danger); }
@@ -153,7 +153,7 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
   border:1px solid var(--line); border-radius:7px; padding:8px 11px;
   background:var(--panel-alt); color:var(--text); font:inherit; font-size:11px; font-weight:700; cursor:pointer;
 }
-.theme-primary-btn { color:white; background:var(--accent); border-color:var(--accent); }
+.theme-primary-btn { color:var(--accent-contrast); background:var(--accent); border-color:var(--accent); }
 .theme-secondary-btn:hover { background:var(--soft); }
 .theme-primary-btn:hover { filter:brightness(.94); }
 #stopwatchView:fullscreen {
@@ -708,6 +708,7 @@ const CUSTOM_FIELDS = [
   ['customBorder','line',6]
 ];
 let activeThemeId = 'paper';
+let lastPresetId = 'paper';
 let activeThemeColors = THEMES.find(theme => theme.id === 'paper').c.slice();
 function validHex(value) { return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value); }
 function safeThemeStorageGet(key) {
@@ -724,6 +725,9 @@ function themeColorsToVars(colors) {
   root.style.setProperty('--soft','color-mix(in srgb, ' + colors[4] + ' 11%, ' + colors[1] + ')');
   root.style.setProperty('--strong',colors[2]);
   const dark = relativeLuminance(colors[0]) < .38;
+  root.style.setProperty('--accent-contrast',relativeLuminance(colors[4]) > .43 ? '#171923' : '#ffffff');
+  root.style.setProperty('--success',dark ? '#83d7a0' : '#176b43');
+  root.style.setProperty('--danger',dark ? '#ff929e' : '#b42338');
   root.style.colorScheme = dark ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = colors[0];
@@ -736,6 +740,7 @@ function relativeLuminance(hex) {
 function applyTheme(colors,id,persist=true) {
   activeThemeColors = colors.slice();
   activeThemeId = id;
+  if (id !== 'custom') lastPresetId = id;
   themeColorsToVars(colors);
   renderThemeList($('themeSearch').value);
   updateCustomColorInputs(colors);
@@ -795,7 +800,7 @@ CUSTOM_FIELDS.forEach(([id,key,index]) => {
   });
 });
 $('themeResetBtn').onclick = () => {
-  const preset = THEMES.find(theme => theme.id === safeThemeStorageGet(THEME_KEY)) ||
+  const preset = THEMES.find(theme => theme.id === lastPresetId) ||
     THEMES.find(theme => theme.id === 'paper');
   applyTheme(preset.c,preset.id);
 };
