@@ -870,7 +870,17 @@ function themeStoreSet(key,value) {
   try { localStorage.setItem(key,value); return true; } catch (error) { return false; }
 }
 function validHex(value) {
-  return typeof value==='string' && /^#[0-9a-fA-F]{6}$/.test(value);
+  return typeof value==='string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value);
+}
+function expandHex(value) {
+  if (!validHex(value)) return null;
+  let hex=value.slice(1).toLowerCase();
+  if (hex.length===3 || hex.length===4) hex=[...hex].map(ch=>ch+ch).join('');
+  return '#'+hex;
+}
+function pickerHex(value) {
+  const expanded=expandHex(value);
+  return expanded ? expanded.slice(0,7) : '#000000';
 }
 function normalizeThemeColors(value) {
   if (Array.isArray(value) && value.length===10) {
@@ -885,8 +895,9 @@ function normalizeThemeColors(value) {
   if (!value || typeof value!=='object' || Array.isArray(value)) return null;
   const result={};
   for (const field of THEME_FIELDS) {
-    if (!validHex(value[field.key])) return null;
-    result[field.key]=value[field.key].toLowerCase();
+    const normalized=expandHex(value[field.key]);
+    if (!normalized) return null;
+    result[field.key]=normalized;
   }
   return result;
 }
@@ -988,7 +999,7 @@ function renderThemeEditor() {
   $('themeColorEditor').innerHTML=THEME_FIELDS.map(field=>{
     const value=activeThemeColors[field.key];
     return '<label class="theme-color-field"><span class="theme-color-label"><strong>'+field.label+'</strong><small>'+field.jp+' · '+field.hint+'</small></span>'+
-      '<input type="color" data-theme-picker="'+field.key+'" value="'+value+'" aria-label="'+field.label+' color">'+
+      '<input type="color" data-theme-picker="'+field.key+'" value="'+picker+'" aria-label="'+field.label+' color">'+
       '<input type="text" inputmode="text" maxlength="7" spellcheck="false" data-theme-hex="'+field.key+'" value="'+value+'" aria-label="'+field.label+' HEX"></label>';
   }).join('');
   updateThemeEditorPreview();
@@ -998,7 +1009,7 @@ function updateThemeEditor() {
   THEME_FIELDS.forEach(field=>{
     const picker=$('themeColorEditor').querySelector('[data-theme-picker="'+field.key+'"]');
     const hex=$('themeColorEditor').querySelector('[data-theme-hex="'+field.key+'"]');
-    if(picker) picker.value=activeThemeColors[field.key];
+    if(picker) picker.value=pickerHex(activeThemeColors[field.key]);
     if(hex && document.activeElement!==hex) hex.value=activeThemeColors[field.key];
   });
   updateThemeEditorPreview();
@@ -1010,7 +1021,7 @@ function updateThemeEditorPreview() {
 }
 function setThemeColor(key,value) {
   if(!THEME_FIELDS.some(field=>field.key===key) || !validHex(value)) return;
-  activeThemeColors={...activeThemeColors,[key]:value.toLowerCase()};
+  activeThemeColors={...activeThemeColors,[key]:expandHex(value)};
   themeColorsToVars(activeThemeColors);
   activeThemeId='custom-draft';
   activeThemeName=$('customThemeName').value.trim()||'Custom theme';
