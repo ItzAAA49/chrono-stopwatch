@@ -1242,7 +1242,7 @@ function loadSavedTheme() {
   setAutoSwitch(autoOn);
   const presetForEditor=THEMES.find(theme=>theme.id===themeStoreGet(LIGHT_THEME_KEY))||THEMES.find(theme=>theme.id==='paper');
   $('customThemeName').value=selected.name;
-  updateThemeEditor();
+  renderThemeEditor();
   renderThemeList('');
   renderCustomThemeList();
 }
