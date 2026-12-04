@@ -52,8 +52,209 @@ body{background:#f4f6f8;color:var(--text)}
  .lap-table-head,.laprow{grid-template-columns:58px minmax(0,1fr) minmax(0,1fr);gap:6px;padding-left:6px;padding-right:6px}
  .lap-table-head{font-size:12px}.lapval{font-size:13px}
 }
-</style></head><body><div class="wrap"><header class="top"><div><div class="brand">CHRONO<span>.</span></div><div class="sub">PRECISION TIMEKEEPER / STOPWATCH & TIMER</div></div><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav></header>
-<main id="stopwatchView" class="grid"><section class="panel"><div class="eyebrow">STOPWATCH / 01</div><div class="clock" id="swClock">00:00:00<span class="ms">.00</span></div><div class="status" id="swStatus">READY — 計測待機中</div><div class="buttons"><button class="btn primary" id="startBtn">スタート</button><button class="btn lap" id="lapBtn" disabled>ラップ</button><button class="btn" id="resetBtn">クリア</button><button class="btn" id="fullScreenBtn" type="button">全画面</button></div><div class="metrics"><div class="metric"><small>ラップ数</small><strong id="lapCount">0</strong></div><div class="metric"><small>最速ラップ</small><strong id="bestLap">--:--.--</strong></div></div><div class="buttons" style="margin-top:18px"><button class="btn" id="saveBtn" disabled>記録を保存</button></div><div class="notice">ラップごとの区間タイム・累計タイムもまとめて保存します</div></section><section class="panel"><div class="sectionhead"><h2>ラップ記録</h2><span class="count" id="lapHeaderCount">0 LAP</span></div><div id="laps" class="laps"><div class="empty">スタートしてラップを記録しよう</div></div></section></main>
+
+/* Theme presets + robust fullscreen layout */
+:root {
+  --bg:#f4f6f8; --panel:#ffffff; --panel-alt:#f5f7fa; --line:#d9dee5;
+  --text:#20252d; --muted:#66717f; --accent:#2563eb; --accent2:#4f46e5;
+  --soft:#edf3ff; --strong:#4b5563; --success:#15803d; --danger:#dc2626;
+  --shadow:0 2px 8px rgba(20,30,45,.045);
+}
+body { background:var(--bg); color:var(--text); transition:background .18s ease,color .18s ease; }
+.brand span,.fullscreen-brand span { color:var(--accent); }
+.sub,.count,.lapnum,.savedmeta,.notice { color:var(--muted); }
+.panel { background:var(--panel); border-color:var(--line); color:var(--text); box-shadow:var(--shadow); }
+.top-actions { display:flex; align-items:center; gap:9px; }
+.tabs { background:var(--panel); border-color:var(--line); }
+.tab { color:var(--muted); }
+.tab.active { background:var(--soft); color:var(--accent); }
+.btn { background:var(--panel-alt); color:var(--text); border-color:var(--line); }
+.btn:hover { background:var(--soft); }
+.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+.btn.primary:hover { filter:brightness(.94); background:var(--accent); }
+.btn.lap { color:var(--accent); background:var(--soft); border-color:var(--line); }
+.btn.danger { color:var(--danger); }
+.clock { color:var(--text); }
+.clock .ms,.timerdisplay { color:var(--accent); }
+.lap-table-head { background:var(--panel-alt); color:var(--strong); }
+.laprow { color:var(--text); border-color:var(--line); }
+.lapnum,.count { color:var(--muted); }
+.lapval.best { color:var(--success); }.lapval.worst { color:var(--danger); }
+.empty { color:var(--muted); }
+.timerinputs input { background:var(--panel); color:var(--text); border-color:var(--line); }
+.metric { background:var(--panel-alt); border-color:var(--line); }
+.saved { border-color:var(--line); }
+.toast { background:var(--text); color:var(--panel); border-color:var(--muted); }
+.theme-open-btn,.fullscreen-exit {
+  border:1px solid var(--line); border-radius:8px; padding:10px 13px;
+  background:var(--panel); color:var(--text); cursor:pointer;
+  font:inherit; font-size:13px; font-weight:700; white-space:nowrap;
+}
+.theme-open-btn:hover,.fullscreen-exit:hover { background:var(--soft); color:var(--accent); }
+.fullscreen-head { display:none; }
+.theme-overlay {
+  display:none; position:fixed; inset:0; z-index:9999; padding:14px;
+  align-items:center; justify-content:center; background:rgba(5,10,20,.52);
+  backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+}
+.theme-overlay.open { display:flex; }
+.theme-modal {
+  width:min(680px,calc(100vw - 28px)); max-height:min(760px,calc(100dvh - 28px));
+  display:flex; flex-direction:column; overflow:hidden; background:var(--panel);
+  color:var(--text); border:1px solid var(--line); border-radius:16px;
+  box-shadow:0 24px 90px rgba(0,0,0,.28);
+}
+.theme-titlebar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px 13px; }
+.theme-titlebar h2 { margin:0; font-size:19px; font-weight:800; }
+.theme-titlebar p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+.theme-close {
+  width:34px; height:34px; border:0; border-radius:8px; background:var(--panel-alt);
+  color:var(--text); font-size:23px; line-height:1; cursor:pointer;
+}
+.theme-search-wrap {
+  margin:0 16px 10px; display:flex; align-items:center; gap:10px; padding:0 12px;
+  height:42px; border:1px solid var(--line); border-radius:9px; background:var(--panel-alt);
+  color:var(--muted);
+}
+.theme-search-wrap span { font-size:22px; }
+.theme-search-wrap input {
+  width:100%; min-width:0; border:0; outline:0; background:transparent;
+  color:var(--text); font:inherit; font-size:14px;
+}
+.theme-list { overflow:auto; min-height:100px; max-height:min(42vh,390px); padding:0 6px 8px; }
+.theme-item {
+  width:100%; min-height:33px; display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:5px 13px; border:0; border-radius:5px; background:transparent;
+  color:var(--muted); text-align:left; font:inherit; font-size:12px; cursor:pointer;
+}
+.theme-item:hover { background:var(--panel-alt); color:var(--text); }
+.theme-item.active { background:var(--soft); color:var(--text); font-weight:800; }
+.theme-item.active .theme-name::before { content:"✓"; display:inline-block; width:15px; color:var(--accent); }
+.theme-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.theme-swatches { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+.theme-swatches i {
+  width:12px; height:12px; display:block; border-radius:50%;
+  background:var(--swatch); border:1px solid rgba(120,130,145,.25);
+}
+.theme-empty { padding:25px 12px; color:var(--muted); text-align:center; font-size:13px; }
+.custom-theme { border-top:1px solid var(--line); padding:14px 18px 16px; background:var(--panel); }
+.custom-theme-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.custom-theme-heading strong { display:block; font-size:13px; }
+.custom-theme-heading small { display:block; margin-top:3px; color:var(--muted); font-size:11px; }
+.custom-theme-heading>span { color:var(--accent); font-size:11px; white-space:nowrap; }
+.custom-color-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.custom-color-grid label { display:flex; flex-direction:column; gap:5px; color:var(--muted); font-size:10px; text-align:center; }
+.custom-color-grid input[type=color] {
+  width:100%; height:34px; padding:3px; border:1px solid var(--line);
+  border-radius:7px; background:var(--panel-alt); cursor:pointer;
+}
+.custom-theme-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+.theme-secondary-btn,.theme-primary-btn {
+  border:1px solid var(--line); border-radius:7px; padding:8px 11px;
+  background:var(--panel-alt); color:var(--text); font:inherit; font-size:11px; font-weight:700; cursor:pointer;
+}
+.theme-primary-btn { color:white; background:var(--accent); border-color:var(--accent); }
+.theme-secondary-btn:hover { background:var(--soft); }
+.theme-primary-btn:hover { filter:brightness(.94); }
+#stopwatchView:fullscreen {
+  width:100vw; height:100vh; height:100dvh; max-width:none; min-height:0;
+  margin:0; padding:clamp(12px,2.5vw,34px);
+  overflow:hidden; box-sizing:border-box; background:var(--bg); color:var(--text);
+  display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(180px,1fr) minmax(120px,.58fr);
+  gap:clamp(10px,1.7vh,20px); align-content:stretch;
+}
+#stopwatchView:fullscreen .fullscreen-head {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  min-width:0; width:100%; max-width:1200px; margin:0 auto;
+}
+.fullscreen-brand { font-weight:900; letter-spacing:.16em; font-size:16px; color:var(--text); }
+.fullscreen-brand small { display:block; margin-top:3px; color:var(--muted); font-size:9px; letter-spacing:.12em; }
+.fullscreen-actions { display:flex; align-items:center; gap:8px; }
+#stopwatchView:fullscreen>.panel {
+  width:100%; max-width:1200px; min-width:0; min-height:0;
+  margin:0 auto; overflow:hidden; background:var(--panel); border-color:var(--line);
+}
+#stopwatchView:fullscreen .fullscreen-stopwatch-panel {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:center;
+  padding:clamp(16px,3vw,42px);
+}
+#stopwatchView:fullscreen .clock {
+  width:100%; font-size:clamp(52px,17vw,230px); line-height:1.08;
+  white-space:nowrap; overflow:visible; margin:clamp(12px,2.5vh,30px) 0;
+  letter-spacing:-.055em;
+}
+#stopwatchView:fullscreen .fullscreen-stopwatch-panel .buttons { flex-wrap:wrap; }
+#stopwatchView:fullscreen .fullscreen-stopwatch-panel .buttons .btn { flex:0 1 auto; }
+#stopwatchView:fullscreen .fullscreen-laps-panel { display:flex; flex-direction:column; padding:14px 20px; }
+#stopwatchView:fullscreen .fullscreen-laps-panel .laps { min-height:0; max-height:none; overflow:auto; }
+@media(max-width:700px) {
+  .top-actions { width:100%; flex-wrap:wrap; }
+  .tabs { flex:1; min-width:0; }
+  .theme-open-btn { padding:10px 11px; }
+  .theme-modal { max-height:calc(100dvh - 18px); width:calc(100vw - 18px); }
+  .theme-titlebar { padding:14px 15px 11px; }
+  .theme-list { max-height:34vh; }
+  .custom-theme { padding:12px; }
+  .custom-color-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .custom-color-grid label { font-size:11px; }
+  #stopwatchView:fullscreen {
+    padding:10px; gap:8px;
+    grid-template-rows:auto minmax(155px,1fr) minmax(100px,.55fr);
+  }
+  #stopwatchView:fullscreen .clock { font-size:clamp(42px,15vw,100px); margin:10px 0 16px; }
+  #stopwatchView:fullscreen .fullscreen-stopwatch-panel { padding:14px 10px; }
+  #stopwatchView:fullscreen .fullscreen-laps-panel { padding:10px; }
+  #stopwatchView:fullscreen .lap-table-head,.lap-table-head,
+  #stopwatchView:fullscreen .laprow { grid-template-columns:52px minmax(0,1fr) minmax(0,1fr); gap:5px; padding-left:5px; padding-right:5px; }
+  #stopwatchView:fullscreen .lapval { font-size:12px; }
+  .fullscreen-brand { font-size:13px; }
+  .fullscreen-exit,.fullscreen-actions .theme-open-btn { padding:8px 9px; font-size:11px; }
+}
+@media(max-height:560px) {
+  #stopwatchView:fullscreen { grid-template-rows:auto minmax(130px,1fr) minmax(90px,.5fr); padding:8px 18px; gap:7px; }
+  #stopwatchView:fullscreen .clock { font-size:clamp(42px,12vw,130px); margin:6px 0 10px; }
+  #stopwatchView:fullscreen .fullscreen-stopwatch-panel { padding:8px 16px; }
+  #stopwatchView:fullscreen .fullscreen-laps-panel { padding:8px 14px; }
+  #stopwatchView:fullscreen .fullscreen-laps-panel .sectionhead { margin-bottom:4px; }
+}
+
+</style></head><body><div class="wrap"><header class="top"><div><div class="brand">CHRONO<span>.</span></div><div class="sub">PRECISION TIMEKEEPER / STOPWATCH & TIMER</div></div><div class="top-actions"><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav><button class="theme-open-btn" id="themeOpenBtn" type="button">◐ テーマ</button></div></header>
+<main id="stopwatchView" class="grid">
+<div class="fullscreen-head">
+  <div class="fullscreen-brand">CHRONO<span>.</span><small>STOPWATCH</small></div>
+  <div class="fullscreen-actions">
+    <button class="theme-open-btn" id="fullscreenThemeBtn" type="button">◐ テーマ</button>
+    <button class="fullscreen-exit" id="exitFullscreenBtn" type="button">全画面を終了</button>
+  </div>
+</div>
+<div class="theme-overlay" id="themeOverlay" aria-hidden="true">
+  <section class="theme-modal" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
+    <div class="theme-titlebar">
+      <div><h2 id="themeModalTitle">テーマ</h2><p>配色を選んで、CHRONOの見た目を変更できます</p></div>
+      <button class="theme-close" id="themeCloseBtn" type="button" aria-label="閉じる">×</button>
+    </div>
+    <label class="theme-search-wrap"><span>⌕</span><input id="themeSearch" type="search" placeholder="テーマを検索..." autocomplete="off"></label>
+    <div class="theme-list" id="themeList" aria-label="テーマ一覧"></div>
+    <section class="custom-theme">
+      <div class="custom-theme-heading"><div><strong>カスタムカラー</strong><small>背景・パネル・文字・アクセントを自由に調整</small></div><span>自分だけの配色</span></div>
+      <div class="custom-color-grid">
+        <label>背景<input id="customBg" type="color" value="#f4f6f8"></label>
+        <label>パネル<input id="customPanel" type="color" value="#ffffff"></label>
+        <label>文字<input id="customText" type="color" value="#20252d"></label>
+        <label>補助文字<input id="customMuted" type="color" value="#66717f"></label>
+        <label>アクセント<input id="customAccent" type="color" value="#2563eb"></label>
+        <label>サブカラー<input id="customAccent2" type="color" value="#4f46e5"></label>
+        <label>境界線<input id="customBorder" type="color" value="#d9dee5"></label>
+      </div>
+      <div class="custom-theme-actions">
+        <button class="theme-secondary-btn" id="themeResetBtn" type="button">選択中のテーマに戻す</button>
+        <button class="theme-primary-btn" id="themeSaveBtn" type="button">カスタム配色を保存</button>
+      </div>
+    </section>
+  </section>
+</div>
+<section class="panel fullscreen-stopwatch-panel"><div class="eyebrow">STOPWATCH / 01</div><div class="clock" id="swClock">00:00:00<span class="ms">.00</span></div><div class="status" id="swStatus">READY — 計測待機中</div><div class="buttons"><button class="btn primary" id="startBtn">スタート</button><button class="btn lap" id="lapBtn" disabled>ラップ</button><button class="btn" id="resetBtn">クリア</button><button class="btn" id="fullScreenBtn" type="button">全画面</button></div><div class="metrics"><div class="metric"><small>ラップ数</small><strong id="lapCount">0</strong></div><div class="metric"><small>最速ラップ</small><strong id="bestLap">--:--.--</strong></div></div><div class="buttons" style="margin-top:18px"><button class="btn" id="saveBtn" disabled>記録を保存</button></div><div class="notice">ラップごとの区間タイム・累計タイムもまとめて保存します</div></section><section class="panel fullscreen-laps-panel"><div class="sectionhead"><h2>ラップ記録</h2><span class="count" id="lapHeaderCount">0 LAP</span></div><div id="laps" class="laps"><div class="empty">スタートしてラップを記録しよう</div></div></section></main>
 <main id="timerView" class="grid hidden"><section class="panel"><div class="eyebrow">COUNTDOWN / 02</div><div class="timerdisplay" id="timerClock">00:05:00</div><div class="timerinputs"><div><label>時間</label><input id="hours" type="number" min="0" max="99" value="0"></div><span class="colon">:</span><div><label>分</label><input id="minutes" type="number" min="0" max="59" value="5"></div><span class="colon">:</span><div><label>秒</label><input id="seconds" type="number" min="0" max="59" value="0"></div></div><div class="buttons"><button class="btn" id="timerReset">設定に戻す</button><button class="btn primary" id="timerStart">開始</button></div><div class="status" id="timerStatus" style="margin-top:18px">時間を設定して開始</div><div class="notice">終了時に画面上で通知します</div></section><section class="panel"><div class="eyebrow">QUICK SET / SHORTCUT</div><h2>クイックタイマー</h2><div class="buttons" style="margin-top:22px"><button class="btn" data-min="1">1分</button><button class="btn" data-min="3">3分</button><button class="btn" data-min="5">5分</button><button class="btn" data-min="10">10分</button><button class="btn" data-min="15">15分</button><button class="btn" data-min="30">30分</button></div><div class="notice">ボタンで時間をセット</div></section></main>
 <main id="savedView" class="grid hidden"><section class="panel"><div class="sectionhead"><h2>保存した計測</h2><button class="btn danger small" id="clearSaved">すべて削除</button></div><div id="savedList"><div class="empty">保存データはまだありません</div></div></section><section class="panel"><div class="eyebrow">LOCAL ARCHIVE</div><h2>端末内保存について</h2><p style="color:var(--muted);line-height:1.8;font-size:14px">記録はこのブラウザの端末内だけに保存されます。サーバーへ送信・同期しないため、他端末に保存データが共有されることはありません。ブラウザのデータ削除やシークレットモードでは消えることがあります。</p><button class="btn" id="exportBtn">JSONで書き出す</button><div class="notice">バックアップ用のファイルを保存できます</div></section></main></div><div class="toast" id="toast"></div>
 <script>
@@ -170,20 +371,25 @@ $('resetBtn').onclick = () => {
   $('saveBtn').disabled = true;
   renderLaps();
 };
-$('fullScreenBtn').onclick = async () => {
+async function toggleFullscreen() {
   try {
     if (!document.fullscreenElement) {
-      await $('stopwatchView').requestFullscreen();
+      const target = $('stopwatchView');
+      if (!target.requestFullscreen) throw new Error('Fullscreen API unavailable');
+      await target.requestFullscreen();
     } else {
       await document.exitFullscreen();
     }
   } catch (error) {
     toast('全画面表示を開始できませんでした');
   }
-};
+}
+$('fullScreenBtn').onclick = toggleFullscreen;
+$('exitFullscreenBtn').onclick = toggleFullscreen;
 document.addEventListener('fullscreenchange', () => {
-  $('fullScreenBtn').textContent =
-    document.fullscreenElement ? '全画面を終了' : '全画面';
+  const active = !!document.fullscreenElement;
+  $('fullScreenBtn').textContent = active ? '全画面を終了' : '全画面';
+  $('exitFullscreenBtn').textContent = active ? '全画面を終了' : '全画面';
 });
 
 const STORE = 'chronoRecords_v2';
@@ -464,6 +670,161 @@ document.querySelectorAll('[data-min]').forEach(button => {
   };
 });
 
+const THEME_KEY = 'chronoTheme_v1';
+const CUSTOM_THEME_KEY = 'chronoCustomTheme_v1';
+const THEMES = [
+  {id:'8008',name:'8008',c:['#2d2e33','#383a42','#f0f0f2','#a4a8b2','#f34b86','#82d6df','#50535e']},
+  {id:'80s-night',name:'80年代の夜',c:['#1e1831','#2b2342','#f7e9ff','#b6a4c9','#ef5b9a','#42d7cb','#504363']},
+  {id:'9009',name:'9009',c:['#e9e5d6','#f5f1e8','#33343a','#85847b','#f58a92','#79c9ca','#d4cfbf']},
+  {id:'alduin',name:'アルドゥイン',c:['#282a2d','#35383d','#ece8dc','#a9a59a','#d8c69a','#9a835d','#4d5054']},
+  {id:'alpine',name:'アルパイン',c:['#27313a','#34404b','#e9f1f5','#a3b4c1','#a9d1ff','#82c9b1','#4c5b67']},
+  {id:'anti-hero',name:'アンチヒーロー',c:['#211d24','#30262e','#f3e9ef','#b69ba8','#ff4f6d','#d95c9b','#59414e']},
+  {id:'arch',name:'arch',c:['#e6e9ef','#f5f6f8','#252a34','#7d8797','#8b9bb4','#63b3a8','#d3d9e2']},
+  {id:'aurora',name:'オーロラ',c:['#101f2b','#1b3040','#e4f5f2','#8aa8ac','#26cfa8','#55a7df','#34515e']},
+  {id:'beach',name:'ビーチ',c:['#fff0d0','#fff8e7','#493d37','#927c65','#ef9d69','#58b6b0','#e6d6b7']},
+  {id:'blueberry-dark',name:'ブルーベリー ダーク',c:['#202b45','#2c3958','#e3eaff','#a0b1d1','#a8c8ff','#b79cff','#465574']},
+  {id:'blueberry-light',name:'ブルーベリー ライト',c:['#e7efff','#f5f8ff','#293653','#7889a8','#6999ed','#9c83e9','#cbd8ef']},
+  {id:'carbon',name:'カーボン',c:['#17191c','#24272b','#f0f1f2','#949ba3','#d2d7de','#7a8998','#393e44']},
+  {id:'cyber-neon',name:'サイバーネオン',c:['#101321','#1c2034','#edf2ff','#9da7cb','#ff4dc4','#27e7d6','#3d4564']},
+  {id:'dracula',name:'ドラキュラ',c:['#282a36','#343746','#f8f8f2','#a7a9b9','#bd93f9','#ff79c6','#4b4e61']},
+  {id:'forest',name:'フォレスト',c:['#17251e','#24372c','#e5f0e4','#a0b6a4','#9bd18b','#e1bd70','#405648']},
+  {id:'lavender',name:'ラベンダー',c:['#28243a','#39324f','#f1eaff','#b8a9d1','#c4a7ff','#f3a9d8','#554969']},
+  {id:'miami',name:'マイアミナイツ',c:['#171b36','#24294a','#eef1ff','#9ca6cf','#ff65b8','#45dfde','#41496e']},
+  {id:'nord',name:'ノルド',c:['#2e3440','#3b4252','#eceff4','#aeb8c7','#88c0d0','#81a1c1','#4c566a']},
+  {id:'rose-pine',name:'ローズパイン',c:['#191724','#26233a','#e0def4','#908caa','#ebbcba','#c4a7e7','#403d52']},
+  {id:'sakura',name:'桜',c:['#fff0f4','#fff9fb','#4b3540','#9c7c89','#e88ea9','#b68ed0','#efd6df']},
+  {id:'solarized-dark',name:'ソラライズド ダーク',c:['#002b36','#073642','#eee8d5','#93a1a1','#b58900','#268bd2','#31525a']},
+  {id:'solarized-light',name:'ソラライズド ライト',c:['#fdf6e3','#eee8d5','#586e75','#839496','#b58900','#268bd2','#d9d1be']},
+  {id:'sunset',name:'サンセット',c:['#2a1d2b','#3a293c','#fff0e7','#bb9b9d','#ff8b67','#ed6496','#5c4056']},
+  {id:'mint',name:'ミント',c:['#e4f5ef','#f4fbf8','#25483e','#77988d','#2eaa82','#5d9bcb','#c6e3d8']},
+  {id:'paper',name:'ペーパー',c:['#f4f6f8','#ffffff','#20252d','#66717f','#2563eb','#4f46e5','#d9dee5']},
+  {id:'ember',name:'エンバー',c:['#211b19','#302522','#f7ece4','#b5a098','#ff895f','#e9bd79','#51403a']},
+  {id:'ocean',name:'オーシャン',c:['#102635','#193749','#e7f4fa','#91b2c2','#4eb6e5','#55d4bf','#345263']},
+  {id:'matcha',name:'抹茶',c:['#e8eddf','#f5f7ef','#3d4937','#87927a','#779b52','#c39b5a','#d1d9c4']}
+];
+const CUSTOM_FIELDS = [
+  ['customBg','bg',0],['customPanel','panel',1],['customText','text',2],
+  ['customMuted','muted',3],['customAccent','accent',4],['customAccent2','accent2',5],
+  ['customBorder','line',6]
+];
+let activeThemeId = 'paper';
+let activeThemeColors = THEMES.find(theme => theme.id === 'paper').c.slice();
+function validHex(value) { return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value); }
+function safeThemeStorageGet(key) {
+  try { return localStorage.getItem(key); } catch (error) { return null; }
+}
+function safeThemeStorageSet(key,value) {
+  try { localStorage.setItem(key,value); return true; } catch (error) { return false; }
+}
+function themeColorsToVars(colors) {
+  const root = document.documentElement;
+  const names = ['--bg','--panel','--text','--muted','--accent','--accent2','--line'];
+  names.forEach((name,index) => root.style.setProperty(name,colors[index]));
+  root.style.setProperty('--panel-alt','color-mix(in srgb, ' + colors[0] + ' 5%, ' + colors[1] + ')');
+  root.style.setProperty('--soft','color-mix(in srgb, ' + colors[4] + ' 11%, ' + colors[1] + ')');
+  root.style.setProperty('--strong',colors[2]);
+  const dark = relativeLuminance(colors[0]) < .38;
+  root.style.colorScheme = dark ? 'dark' : 'light';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = colors[0];
+}
+function relativeLuminance(hex) {
+  const rgb = hex.slice(1).match(/.{2}/g).map(part => parseInt(part,16)/255).map(value =>
+    value <= .04045 ? value/12.92 : Math.pow((value+.055)/1.055,2.4));
+  return .2126*rgb[0] + .7152*rgb[1] + .0722*rgb[2];
+}
+function applyTheme(colors,id,persist=true) {
+  activeThemeColors = colors.slice();
+  activeThemeId = id;
+  themeColorsToVars(colors);
+  renderThemeList($('themeSearch').value);
+  updateCustomColorInputs(colors);
+  if (persist) {
+    safeThemeStorageSet(THEME_KEY,id);
+    if (id === 'custom') safeThemeStorageSet(CUSTOM_THEME_KEY,JSON.stringify(colors));
+  }
+}
+function updateCustomColorInputs(colors) {
+  CUSTOM_FIELDS.forEach(([id,key,index]) => $(id).value = colors[index]);
+}
+function renderThemeList(query='') {
+  const q = query.trim().toLocaleLowerCase();
+  const filtered = THEMES.filter(theme =>
+    theme.name.toLocaleLowerCase().includes(q) || theme.id.toLocaleLowerCase().includes(q));
+  $('themeList').innerHTML = filtered.length ? filtered.map(theme => {
+    const swatches = [theme.c[0],theme.c[2],theme.c[4]];
+    return '<button class="theme-item ' + (activeThemeId===theme.id?'active':'') +
+      '" type="button" data-theme-id="' + theme.id + '">' +
+      '<span class="theme-name">' + theme.name + '</span>' +
+      '<span class="theme-swatches">' + swatches.map(color =>
+        '<i style="--swatch:' + color + '"></i>').join('') + '</span></button>';
+  }).join('') : '<div class="theme-empty">該当するテーマがありません</div>';
+}
+function openThemePicker() {
+  $('themeOverlay').classList.add('open');
+  $('themeOverlay').setAttribute('aria-hidden','false');
+  renderThemeList($('themeSearch').value);
+  updateCustomColorInputs(activeThemeColors);
+  $('themeSearch').focus();
+}
+function closeThemePicker() {
+  $('themeOverlay').classList.remove('open');
+  $('themeOverlay').setAttribute('aria-hidden','true');
+}
+$('themeOpenBtn').onclick = openThemePicker;
+$('fullscreenThemeBtn').onclick = openThemePicker;
+$('themeCloseBtn').onclick = closeThemePicker;
+$('themeOverlay').addEventListener('click',event => {
+  if (event.target === $('themeOverlay')) closeThemePicker();
+});
+$('themeSearch').addEventListener('input',() => renderThemeList($('themeSearch').value));
+$('themeList').addEventListener('click',event => {
+  const button = event.target.closest('button[data-theme-id]');
+  if (!button) return;
+  const theme = THEMES.find(item => item.id === button.dataset.themeId);
+  if (theme) applyTheme(theme.c,theme.id);
+});
+document.addEventListener('keydown',event => {
+  if (event.key === 'Escape' && $('themeOverlay').classList.contains('open')) closeThemePicker();
+});
+CUSTOM_FIELDS.forEach(([id,key,index]) => {
+  $(id).addEventListener('input',() => {
+    const colors = activeThemeColors.slice();
+    colors[index] = $(id).value;
+    applyTheme(colors,'custom');
+  });
+});
+$('themeResetBtn').onclick = () => {
+  const preset = THEMES.find(theme => theme.id === safeThemeStorageGet(THEME_KEY)) ||
+    THEMES.find(theme => theme.id === 'paper');
+  applyTheme(preset.c,preset.id);
+};
+$('themeSaveBtn').onclick = () => {
+  if (!safeThemeStorageSet(CUSTOM_THEME_KEY,JSON.stringify(activeThemeColors)) ||
+      !safeThemeStorageSet(THEME_KEY,'custom')) {
+    toast('配色を保存できませんでした');
+    return;
+  }
+  activeThemeId = 'custom';
+  renderThemeList($('themeSearch').value);
+  toast('カスタム配色を保存しました');
+};
+function loadTheme() {
+  const id = safeThemeStorageGet(THEME_KEY) || 'paper';
+  if (id === 'custom') {
+    try {
+      const colors = JSON.parse(safeThemeStorageGet(CUSTOM_THEME_KEY) || 'null');
+      if (Array.isArray(colors) && colors.length === 7 && colors.every(validHex)) {
+        applyTheme(colors,'custom',false);
+        return;
+      }
+    } catch (error) {}
+  }
+  const preset = THEMES.find(theme => theme.id === id) || THEMES.find(theme => theme.id === 'paper');
+  applyTheme(preset.c,preset.id,false);
+}
+loadTheme();
+renderThemeList('');
 renderLaps();
 renderSaved();
 updateTimerDisplay();
