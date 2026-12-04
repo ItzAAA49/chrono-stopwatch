@@ -75,7 +75,7 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
 .btn.lap { color:var(--accent); background:var(--soft); border-color:var(--line); }
 .btn.danger { color:var(--danger); }
 .clock { color:var(--text); }
-.clock .ms { color:var(--accent2); }.timerdisplay { color:var(--accent); }
+.clock .ms { color:var(--accent2); }.timerdisplay { color:var(--timer-display-color,var(--accent)); }
 .lap-table-head { background:var(--panel-alt); color:var(--strong); }
 .laprow { color:var(--text); border-color:var(--line); }
 .lapnum,.count { color:var(--muted); }
@@ -1032,6 +1032,10 @@ function themeLuminance(hex) {
   const channels=normalized.match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
   return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
 }
+function themeContrastRatio(foreground,background) {
+  const a=themeLuminance(foreground),b=themeLuminance(background);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
 function getCustomThemes() {
   try {
     const parsed=JSON.parse(themeStoreGet(CUSTOM_THEMES_KEY)||'[]');
@@ -1067,6 +1071,15 @@ function themeColorsToVars(colors) {
   root.setProperty('--muted',colors.sub);
   root.setProperty('--accent',colors.main);
   root.setProperty('--accent2',colors.caret);
+  // Timer digits keep the theme accent when readable; only low-contrast themes receive a local fallback.
+  let timerDisplayColor=colors.main;
+  if(themeContrastRatio(colors.main,colors.subAlt)<3) {
+    const candidates=[colors.text,'#ffffff','#111827'];
+    timerDisplayColor=candidates.reduce((best,candidate)=>
+      themeContrastRatio(candidate,colors.subAlt)>themeContrastRatio(best,colors.subAlt)?candidate:best
+    ,candidates[0]);
+  }
+  root.setProperty('--timer-display-color',timerDisplayColor);
   root.setProperty('--soft','color-mix(in srgb, '+colors.main+' 15%, '+colors.subAlt+')');
   root.setProperty('--strong',colors.text);
   root.setProperty('--success',colors.main);
