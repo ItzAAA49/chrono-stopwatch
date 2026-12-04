@@ -364,7 +364,8 @@ body::before {
   filter:blur(var(--theme-wallpaper-blur,0px)) brightness(var(--theme-wallpaper-brightness,1)) saturate(var(--theme-wallpaper-saturate,1));
   opacity:var(--theme-wallpaper-opacity,.45);
 }
-body>.wrap,body>.toast { position:relative; z-index:1; }
+body>.wrap { position:relative; z-index:1; }
+.toast { z-index:13001; }
 .theme-background-editor { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; }
 .theme-background-url,.theme-background-file {
   display:flex; align-items:center; justify-content:space-between; gap:12px;
@@ -1363,7 +1364,7 @@ function getBackgroundSettings() {
     const value=JSON.parse(themeStoreGet(THEME_BACKGROUND_KEY)||'{}');
     return {
       url:typeof value.url==='string'?value.url:'',
-      localImage:typeof value.localImage==='string'?value.localImage:'',
+      localImage:typeof value.localImage==='string' && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(value.localImage)?value.localImage:'',
       fit:['cover','contain','stretch'].includes(value.fit)?value.fit:'cover',
       blur:Math.max(0,Math.min(20,Number(value.blur)||0)),
       brightness:Math.max(.3,Math.min(1.8,Number(value.brightness)||1)),
