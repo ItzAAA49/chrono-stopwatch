@@ -388,7 +388,7 @@ function setTimerLocked(locked) {
   document.querySelectorAll('[data-min]').forEach(button => { button.disabled = locked; });
 }
 function timerPaint() {
-  const left = Math.max(0, timerEnd - Date.now());
+  const left = Math.max(0, timerEnd - performance.now());
   $('timerClock').textContent = timerFmt(left);
   if (left <= 0) {
     timerRunning = false;
@@ -404,7 +404,7 @@ function timerPaint() {
 }
 $('timerStart').onclick = () => {
   if (timerRunning) {
-    timerRemain = Math.max(0, timerEnd - Date.now());
+    timerRemain = Math.max(0, timerEnd - performance.now());
     timerRunning = false;
     cancelAnimationFrame(timerFrame);
     $('timerStart').textContent = '再開';
@@ -418,7 +418,7 @@ $('timerStart').onclick = () => {
     toast('時間を設定してください');
     return;
   }
-  timerEnd = Date.now() + timerRemain;
+  timerEnd = performance.now() + timerRemain;
   timerRunning = true;
   $('timerStart').textContent = '一時停止';
   $('timerStatus').textContent = 'カウントダウン中';
