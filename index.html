@@ -672,6 +672,7 @@ document.querySelectorAll('[data-min]').forEach(button => {
 
 const THEME_KEY = 'chronoTheme_v1';
 const CUSTOM_THEME_KEY = 'chronoCustomTheme_v1';
+const LAST_PRESET_KEY = 'chronoThemeBase_v1';
 const THEMES = [
   {id:'8008',name:'8008',c:['#2d2e33','#383a42','#f0f0f2','#a4a8b2','#f34b86','#82d6df','#50535e']},
   {id:'80s-night',name:'80年代の夜',c:['#1e1831','#2b2342','#f7e9ff','#b6a4c9','#ef5b9a','#42d7cb','#504363']},
@@ -740,7 +741,10 @@ function relativeLuminance(hex) {
 function applyTheme(colors,id,persist=true) {
   activeThemeColors = colors.slice();
   activeThemeId = id;
-  if (id !== 'custom') lastPresetId = id;
+  if (id !== 'custom') {
+    lastPresetId = id;
+    safeThemeStorageSet(LAST_PRESET_KEY,id);
+  }
   themeColorsToVars(colors);
   renderThemeList($('themeSearch').value);
   updateCustomColorInputs(colors);
@@ -815,6 +819,8 @@ $('themeSaveBtn').onclick = () => {
   toast('カスタム配色を保存しました');
 };
 function loadTheme() {
+  const savedBase = safeThemeStorageGet(LAST_PRESET_KEY);
+  lastPresetId = THEMES.some(theme => theme.id === savedBase) ? savedBase : 'paper';
   const id = safeThemeStorageGet(THEME_KEY) || 'paper';
   if (id === 'custom') {
     try {
