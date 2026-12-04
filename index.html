@@ -1071,13 +1071,15 @@ function themeColorsToVars(colors) {
   root.setProperty('--muted',colors.sub);
   root.setProperty('--accent',colors.main);
   root.setProperty('--accent2',colors.caret);
-  // Timer digits keep the theme accent when readable; only low-contrast themes receive a local fallback.
+  // The timer card is explicitly white in the current layout, so evaluate digits against #fff.
+  // Keep the theme accent if it is readable; change only the timer digits when it is not.
+  const timerDisplayBackground='#ffffff';
   let timerDisplayColor=colors.main;
-  if(themeContrastRatio(colors.main,colors.subAlt)<3) {
-    const candidates=[colors.text,'#ffffff','#111827'];
-    timerDisplayColor=candidates.reduce((best,candidate)=>
-      themeContrastRatio(candidate,colors.subAlt)>themeContrastRatio(best,colors.subAlt)?candidate:best
-    ,candidates[0]);
+  if(themeContrastRatio(colors.main,timerDisplayBackground)<3) {
+    const themedText=colors.text;
+    timerDisplayColor=themeContrastRatio(themedText,timerDisplayBackground)>=3
+      ? themedText
+      : '#172033';
   }
   root.setProperty('--timer-display-color',timerDisplayColor);
   root.setProperty('--soft','color-mix(in srgb, '+colors.main+' 15%, '+colors.subAlt+')');
