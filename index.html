@@ -834,6 +834,7 @@ document.querySelectorAll('[data-min]').forEach(button => {
 const THEME_KEY = 'chronoTheme_v2';
 const CUSTOM_THEMES_KEY = 'chronoCustomThemes_v2';
 const FAVORITES_KEY = 'chronoThemeFavorites_v2';
+const LAST_PRESET_KEY = 'chronoThemeLastPreset_v1';
 const RANDOM_MODE_KEY = 'chronoRandomThemeMode_v1';
 const AUTO_SWITCH_KEY = 'chronoAutoThemeSwitch_v1';
 const LIGHT_THEME_KEY = 'chronoAutoLightTheme_v1';
@@ -961,7 +962,10 @@ function applyTheme(theme,persist=true) {
   activeThemeId=theme.id;
   activeThemeName=theme.name;
   activeThemeColors=colors;
-  if (THEMES.some(item=>item.id===theme.id)) lastPresetColors=colors;
+  if (THEMES.some(item=>item.id===theme.id)) {
+    lastPresetColors=colors;
+    themeStoreSet(LAST_PRESET_KEY,theme.id);
+  }
   themeColorsToVars(colors);
   updateThemeEditor();
   renderThemeList($('themeSearch').value);
@@ -1148,8 +1152,8 @@ function saveCustomTheme(name,colors=activeThemeColors) {
 $('themeSaveBtn').onclick=()=>saveCustomTheme($('customThemeName').value);
 $('themeResetBtn').onclick=()=>{
   const selected=THEMES.find(theme=>theme.id===activeThemeId);
-  const fallback=THEMES.find(theme=>theme.id===themeStoreGet(LIGHT_THEME_KEY))||THEMES.find(theme=>theme.id==='paper');
-  const preset=selected||fallback;
+  const remembered=THEMES.find(theme=>theme.id===themeStoreGet(LAST_PRESET_KEY));
+  const preset=selected||remembered||THEMES.find(theme=>theme.id==='serika');
   if(preset) {
     applyTheme(preset);
     $('customThemeName').value=preset.name;
