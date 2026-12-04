@@ -393,6 +393,8 @@ body>.wrap { position:relative; z-index:1; }
   .theme-background-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
+.lapval.worst { text-decoration-color:var(--danger-deep); }
+#resetBtn:hover { color:var(--danger); border-color:var(--danger-deep); box-shadow:inset 0 -2px var(--danger-deep); }
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">CHRONO<span>.</span></div><div class="sub">PRECISION TIMEKEEPER / STOPWATCH & TIMER</div></div><div class="top-actions"><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav><button class="theme-open-btn" id="themeOpenBtn" type="button">◐ テーマ</button></div></header>
 <main id="stopwatchView" class="grid">
 <div class="fullscreen-head">
@@ -1349,6 +1351,7 @@ function handleSharedTheme() {
   if(hash.includes('theme=')) {
     const ok=importSharedTheme();
     if(ok) {
+      try { history.replaceState(null,'',location.origin+location.pathname+location.search); } catch(error) {}
       switchThemeMode('custom');
       $('themeOverlay').classList.add('open');
       $('themeOverlay').setAttribute('aria-hidden','false');
