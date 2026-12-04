@@ -346,6 +346,16 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
   .theme-custom-actions button { flex:1 1 auto; }
 }
 
+
+.theme-colorful-row {
+  display:flex; align-items:center; flex-wrap:wrap; gap:9px;
+  margin:0 16px 9px; padding:9px 0 2px; border-top:1px solid var(--line);
+}
+.theme-colorful-row span { color:var(--muted); font-size:10px; }
+.colorful-theme-mode .clock { color:var(--accent)!important; }
+.colorful-theme-mode .lapval.best { color:var(--colorful-error)!important; }
+.colorful-theme-mode .lapval.worst { color:var(--colorful-error-extra)!important; }
+
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">CHRONO<span>.</span></div><div class="sub">PRECISION TIMEKEEPER / STOPWATCH & TIMER</div></div><div class="top-actions"><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav><button class="theme-open-btn" id="themeOpenBtn" type="button">◐ テーマ</button></div></header>
 <main id="stopwatchView" class="grid">
 <div class="fullscreen-head">
@@ -390,6 +400,10 @@ body { background:var(--bg); color:var(--text); transition:background .18s ease,
         <button type="button" class="theme-secondary-btn" id="autoSwitchToggle" aria-pressed="false">システム明暗連動：OFF</button>
         <label>ライト <select id="autoLightPreset"></select></label>
         <label>ダーク <select id="autoDarkPreset"></select></label>
+      </div>
+      <div class="theme-colorful-row">
+        <button type="button" class="theme-secondary-btn" id="colorfulModeToggle" aria-pressed="false">カラフルモード：OFF</button>
+        <span>時間表示とラップの強調色をテーマのカラフル配色に切り替えます</span>
       </div>
     </div>
     <div class="theme-custom-pane hidden" id="themeCustomPane">
@@ -837,6 +851,7 @@ const FAVORITES_KEY = 'chronoThemeFavorites_v2';
 const LAST_PRESET_KEY = 'chronoThemeLastPreset_v1';
 const RANDOM_MODE_KEY = 'chronoRandomThemeMode_v1';
 const AUTO_SWITCH_KEY = 'chronoAutoThemeSwitch_v1';
+const COLORFUL_MODE_KEY = 'chronoColorfulMode_v1';
 const LIGHT_THEME_KEY = 'chronoAutoLightTheme_v1';
 const DARK_THEME_KEY = 'chronoAutoDarkTheme_v1';
 const OLD_THEME_KEY = 'chronoTheme_v1';
@@ -947,9 +962,10 @@ function themeColorsToVars(colors) {
   root.setProperty('--accent2',colors.caret);
   root.setProperty('--soft','color-mix(in srgb, '+colors.main+' 15%, '+colors.subAlt+')');
   root.setProperty('--strong',colors.text);
-  root.setProperty('--success',colors.colorfulError);
+  root.setProperty('--success',colors.main);
   root.setProperty('--danger',colors.error);
   root.setProperty('--danger-deep',colors.errorExtra);
+  root.setProperty('--colorful-error',colors.colorfulError);
   root.setProperty('--colorful-error-extra',colors.colorfulErrorExtra);
   root.setProperty('--accent-contrast',themeLuminance(colors.main)>.43?'#171923':'#ffffff');
   root.colorScheme=themeLuminance(colors.bg)<.38?'dark':'light';
@@ -1206,6 +1222,13 @@ function setAutoSwitch(enabled) {
   if(autoSwitchEnabled)applySystemTheme();
 }
 $('autoSwitchToggle').onclick=()=>setAutoSwitch(!autoSwitchEnabled);
+function setColorfulMode(enabled) {
+  document.body.classList.toggle('colorful-theme-mode',!!enabled);
+  themeStoreSet(COLORFUL_MODE_KEY,enabled?'1':'0');
+  $('colorfulModeToggle').textContent='カラフルモード：'+(enabled?'ON':'OFF');
+  $('colorfulModeToggle').setAttribute('aria-pressed',String(!!enabled));
+}
+$('colorfulModeToggle').onclick=()=>setColorfulMode(!document.body.classList.contains('colorful-theme-mode'));
 $('autoLightPreset').onchange=()=>{
   themeStoreSet(LIGHT_THEME_KEY,$('autoLightPreset').value);
   if(autoSwitchEnabled&&!systemThemeIsDark())applySystemTheme();
@@ -1238,6 +1261,8 @@ $('randomThemeBtn').onclick=()=>{
 };
 function loadSavedTheme() {
   populateThemeSelects();
+  const rememberedPreset=THEMES.find(theme=>theme.id===themeStoreGet(LAST_PRESET_KEY))||THEMES.find(theme=>theme.id==='serika');
+  lastPresetColors=rememberedPreset.colors;
   let selectedId=themeStoreGet(THEME_KEY);
   let selected=THEMES.find(theme=>theme.id===selectedId)||getCustomThemes().find(theme=>theme.id===selectedId);
   if(!selected && selectedId==='custom') {
@@ -1257,6 +1282,7 @@ function loadSavedTheme() {
   applyTheme(selected,false);
   const autoOn=themeStoreGet(AUTO_SWITCH_KEY)==='1';
   setAutoSwitch(autoOn);
+  setColorfulMode(themeStoreGet(COLORFUL_MODE_KEY)==='1');
   const presetForEditor=THEMES.find(theme=>theme.id===themeStoreGet(LIGHT_THEME_KEY))||THEMES.find(theme=>theme.id==='paper');
   $('customThemeName').value=selected.name;
   renderThemeEditor();
