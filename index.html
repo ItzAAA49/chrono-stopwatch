@@ -567,6 +567,7 @@ body #chronoCursorAura.cursor-crosshair:after{
   width:2px!important;height:26px!important;
   background:linear-gradient(180deg,var(--accent) 0 31%,transparent 31% 69%,var(--accent) 69% 100%)!important;
 }
+body.chrono-global-cursor,body.chrono-global-cursor *{cursor:var(--chrono-global-cursor,crosshair)!important}
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">
   <span class="brand-mark" aria-hidden="true">
     <svg viewBox="0 0 48 48" role="presentation" focusable="false">
@@ -680,11 +681,9 @@ body #chronoCursorAura.cursor-crosshair:after{
     </div>
     <div class="fun-settings-content">
       <div class="fun-setting">
-        <div class="fun-setting-top"><label for="funMouseSensitivity">マウス感度</label><output id="funMouseSensitivityValue">50%</output></div>
-        <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="50">
-        <p>この感度は通常時のカスタムカーソルの追従速度です。FPSモードではカーソル自体が照準画像に変わり、移動速度はOS側のマウス設定に従います。</p>
-        <div class="fun-fps-controls"><button class="btn" id="fpsModeStart" type="button">FPSモードを開始</button><span id="fpsModeStatus">開始後はEscキーでいつでも終了できます。</span></div>
-        <div class="fun-cursor-style-row"><label for="funCursorStyle">通常時のカーソルデザイン</label><select id="funCursorStyle" class="fun-cursor-select"><option value="circle">丸</option><option value="ring">リング</option><option value="crosshair">十字</option><option value="square">スクエア</option></select></div>
+        <div class="fun-setting-top"><label for="funCursorStyle">カーソルデザイン</label><output>常時適用</output></div>
+        <div class="fun-cursor-style-row"><label>デザインを選択</label><select id="funCursorStyle" class="fun-cursor-select"><option value="crosshair">FPS照準</option><option value="circle">丸</option><option value="ring">リング</option><option value="square">スクエア</option></select></div>
+        <p>選んだデザインを通常のマウスカーソルそのものに常時適用します。移動速度はChromeOSのマウス設定に従います。</p>
         <p class="fun-cursor-theme-note">照準の色は現在のテーマのメインカラーに自動で合います。</p>
       </div>
       <div class="fun-setting fun-setting-toggle-row">
@@ -1637,7 +1636,7 @@ function themeColorsToVars(colors) {
   root.setProperty('--muted',colors.sub);
   root.setProperty('--accent',colors.main);
   root.setProperty('--accent2',colors.caret);
-  if(document.body.classList.contains('chrono-fps-mode'))updateFpsCursor();
+  if(document.body.classList.contains('chrono-global-cursor'))updateNativeCursor();
   // Evaluate timer digits against the timer panel's active theme color.
   const timerDisplayBackground=colors.subAlt;
   const timerDisplayCandidates=[colors.main,colors.caret,colors.text,colors.sub];
@@ -2210,19 +2209,17 @@ $('themeBackgroundRemove').onclick=()=>{
 
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
 const KEYBOARD_SHORTCUTS_KEY='chronoKeyboardShortcuts_v1';
-const FUN_SETTINGS_DEFAULTS={mouseSensitivity:50,cursorStyle:'circle',screenShake:true,timerPressure:true,lapCelebration:true};
+const FUN_SETTINGS_DEFAULTS={cursorStyle:'crosshair',screenShake:true,timerPressure:true,lapCelebration:true};
 const KEYBOARD_SHORTCUTS_DEFAULTS={toggle:'Space',lap:'KeyL'};
 let keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
 let pendingKeyBinding=null;
 let funSettings={...FUN_SETTINGS_DEFAULTS};
-let cursorAura=null;
 function readFunSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem(FUN_SETTINGS_KEY)||'{}');
     const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
     return {
-      mouseSensitivity:clampInteger(saved.mouseSensitivity??FUN_SETTINGS_DEFAULTS.mouseSensitivity,0,200),
-      cursorStyle:['circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
+      cursorStyle:saved.cursorVersion===2&&['circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
       screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
       timerPressure:asEnabled(saved.timerPressure,FUN_SETTINGS_DEFAULTS.timerPressure),
       lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
@@ -2289,33 +2286,18 @@ function cancelKeyCapture(){
   renderKeyboardShortcuts();
 }
 function saveFunSettings(){
-  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify(funSettings));}catch(error){toast('設定を保存できませんでした');}
+  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:2}));}catch(error){toast('設定を保存できませんでした');}
 }
 function syncTimerPressure(){
   const enabled=!!(timerRunning&&funSettings.timerPressure);
   $('timerView').classList.toggle('chrono-pressure-enabled',enabled);
 }
 function applyFunSettings(){
-  $('funMouseSensitivity').value=String(funSettings.mouseSensitivity);
   $('funCursorStyle').value=funSettings.cursorStyle;
   $('funScreenShake').checked=funSettings.screenShake;
   $('funTimerPressure').checked=funSettings.timerPressure;
   $('funLapCelebration').checked=funSettings.lapCelebration;
-  $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
-  const mouse=funSettings.mouseSensitivity;
-  const fpsActive=document.body.classList.contains('chrono-fps-mode');
-  document.body.classList.toggle('chrono-custom-cursor',mouse>0&&!fpsActive);
-  cursorResponse=.018+Math.pow(mouse/200,1.65)*.92;
-  if(cursorAura){
-    cursorAura.classList.remove('cursor-circle','cursor-ring','cursor-crosshair','cursor-square');
-    cursorAura.classList.add('cursor-'+funSettings.cursorStyle);
-    if(mouse===0){
-      cursorAura.classList.remove('visible');
-      if(cursorFrame)cancelAnimationFrame(cursorFrame);
-      cursorFrame=0;
-      cursorHasPosition=false;
-    }
-  }
+  updateNativeCursor();
   $('timerView').style.setProperty('--chrono-pressure-scale',funSettings.timerPressure?'1.035':'1');
   syncTimerPressure();
 }
@@ -2337,10 +2319,6 @@ function closeFunSettings(){
   overlay.style.removeProperty('visibility');
   if(overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
 }
-$('fpsModeStart').addEventListener('click',()=>{
-  closeFunSettings();
-  setFpsMode(true);
-});
 $('settingsOpenBtn').onclick=openFunSettings;
 $('fullscreenSettingsBtn').onclick=openFunSettings;
 $('settingsCloseBtn').onclick=closeFunSettings;
@@ -2350,14 +2328,11 @@ document.addEventListener('fullscreenchange',()=>{
   if(document.fullscreenElement!==$('stopwatchView')&&overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
 });
 document.addEventListener('keydown',event=>{
-  if(event.key!=='Escape')return;
-  if($('funSettingsOverlay').classList.contains('open'))closeFunSettings();
-  else if(document.body.classList.contains('chrono-fps-mode'))setFpsMode(false);
+  if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
 });
-$('funMouseSensitivity').addEventListener('input',event=>{funSettings.mouseSensitivity=clampInteger(event.target.value,0,200);applyFunSettings();saveFunSettings();});
 $('funCursorStyle').addEventListener('change',event=>{
   const style=event.target.value;
-  funSettings.cursorStyle=['circle','ring','crosshair','square'].includes(style)?style:'circle';
+  funSettings.cursorStyle=['circle','ring','crosshair','square'].includes(style)?style:'crosshair';
   applyFunSettings();
   saveFunSettings();
 });
@@ -2400,121 +2375,44 @@ $('funSettingsReset').onclick=()=>{
   $('funKeybindStatus').textContent='キーボード設定を初期値に戻しました。';
   toast('どうでもいい設定を初期化しました');
 };
-let cursorFrame=0;
-let cursorTargetX=0;
-let cursorTargetY=0;
-let cursorPositionX=0;
-let cursorPositionY=0;
-let cursorHasPosition=false;
-let cursorResponse=.12;
-function paintCustomCursor(){
-  cursorFrame=0;
-  if(!cursorAura||!cursorAura.classList.contains('visible')||!funSettings.mouseSensitivity)return;
-  const dx=cursorTargetX-cursorPositionX;
-  const dy=cursorTargetY-cursorPositionY;
-  if(Math.abs(dx)+Math.abs(dy)<.35){
-    cursorPositionX=cursorTargetX;
-    cursorPositionY=cursorTargetY;
-  }else{
-    cursorPositionX+=dx*cursorResponse;
-    cursorPositionY+=dy*cursorResponse;
-  }
-  cursorAura.style.transform='translate3d('+cursorPositionX+'px,'+cursorPositionY+'px,0)';
-  if(Math.abs(cursorTargetX-cursorPositionX)+Math.abs(cursorTargetY-cursorPositionY)>=.35){
-    cursorFrame=requestAnimationFrame(paintCustomCursor);
-  }
-}
-function setCustomCursorTarget(x,y,snap=false){
-  cursorTargetX=x;
-  cursorTargetY=y;
-  if(snap||!cursorHasPosition){
-    cursorPositionX=x;
-    cursorPositionY=y;
-    cursorHasPosition=true;
-    cursorAura.style.transform='translate3d('+x+'px,'+y+'px,0)';
-    if(cursorFrame)cancelAnimationFrame(cursorFrame);
-    cursorFrame=0;
-    return;
-  }
-  if(!cursorFrame)cursorFrame=requestAnimationFrame(paintCustomCursor);
-}
-cursorAura=document.createElement('div');
-cursorAura.id='chronoCursorAura';
-cursorAura.setAttribute('aria-hidden','true');
-document.body.appendChild(cursorAura);
-function updateFpsCursor(){
+function updateNativeCursor(){
   const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00d9a3';
   const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#00d9a3';
   const canvas=document.createElement('canvas');
-  canvas.width=32;
-  canvas.height=32;
+  canvas.width=32;canvas.height=32;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
-  const drawArms=()=>{
-    ctx.beginPath();
-    ctx.moveTo(16,1);ctx.lineTo(16,10);
-    ctx.moveTo(16,22);ctx.lineTo(16,31);
-    ctx.moveTo(1,16);ctx.lineTo(10,16);
-    ctx.moveTo(22,16);ctx.lineTo(31,16);
-    ctx.stroke();
-  };
+  const style=funSettings.cursorStyle;
   ctx.lineCap='square';
-  ctx.strokeStyle='#111827';
-  ctx.lineWidth=4;
-  drawArms();
-  ctx.strokeStyle=color;
-  ctx.lineWidth=2;
-  drawArms();
-  ctx.fillStyle='#111827';
-  ctx.beginPath();ctx.arc(16,16,3.2,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=color;
-  ctx.beginPath();ctx.arc(16,16,1.7,0,Math.PI*2);ctx.fill();
-  document.body.style.setProperty('--chrono-fps-cursor','url("'+canvas.toDataURL('image/png')+'") 16 16, crosshair');
-}
-function setFpsMode(active){
-  if(active){
-    updateFpsCursor();
-    if(cursorFrame)cancelAnimationFrame(cursorFrame);
-    cursorFrame=0;
-    cursorHasPosition=false;
-    cursorAura.classList.remove('visible');
-    document.body.classList.remove('chrono-custom-cursor');
-    document.body.classList.add('chrono-fps-mode');
-    $('fpsModeStatus').textContent='FPSモード中。カーソル自体が照準に変わります。Escキーで終了できます。';
-    $('fpsModeStart').textContent='FPSモード中';
-    $('fpsModeStart').disabled=true;
-    toast('FPSモード開始：カーソルが照準に変わりました / Escで終了');
-    return;
+  if(style==='crosshair'){
+    const drawArms=()=>{
+      ctx.beginPath();
+      ctx.moveTo(16,1);ctx.lineTo(16,10);
+      ctx.moveTo(16,22);ctx.lineTo(16,31);
+      ctx.moveTo(1,16);ctx.lineTo(10,16);
+      ctx.moveTo(22,16);ctx.lineTo(31,16);
+      ctx.stroke();
+    };
+    ctx.strokeStyle='#111827';ctx.lineWidth=4;drawArms();
+    ctx.strokeStyle=color;ctx.lineWidth=2;drawArms();
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(16,16,3.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(16,16,1.7,0,Math.PI*2);ctx.fill();
+  }else if(style==='ring'){
+    ctx.beginPath();ctx.arc(16,16,8,0,Math.PI*2);
+    ctx.strokeStyle='#111827';ctx.lineWidth=4;ctx.stroke();
+    ctx.beginPath();ctx.arc(16,16,8,0,Math.PI*2);
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(16,16,1.8,0,Math.PI*2);ctx.fill();
+  }else if(style==='square'){
+    ctx.fillStyle='#111827';ctx.fillRect(7,7,18,18);
+    ctx.fillStyle=color;ctx.fillRect(9,9,14,14);
+  }else{
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(16,16,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(16,16,6.5,0,Math.PI*2);ctx.fill();
   }
-  document.body.classList.remove('chrono-fps-mode');
-  document.body.classList.toggle('chrono-custom-cursor',funSettings.mouseSensitivity>0);
-  cursorAura.classList.remove('visible');
-  cursorHasPosition=false;
-  $('fpsModeStatus').textContent='開始後はEscキーでいつでも終了できます。';
-  $('fpsModeStart').textContent='FPSモードを開始';
-  $('fpsModeStart').disabled=false;
+  document.body.style.setProperty('--chrono-global-cursor','url("'+canvas.toDataURL('image/png')+'") 16 16, crosshair');
+  document.body.classList.add('chrono-global-cursor');
 }
-document.addEventListener('pointermove',event=>{
-  if(event.pointerType==='touch'||document.body.classList.contains('chrono-fps-mode'))return;
-  if(!funSettings.mouseSensitivity)return;
-  if(!cursorAura.classList.contains('visible')){
-    setCustomCursorTarget(event.clientX,event.clientY,true);
-    cursorAura.classList.add('visible');
-    return;
-  }
-  setCustomCursorTarget(event.clientX,event.clientY);
-});
-document.addEventListener('pointerdown',event=>{
-  if(document.body.classList.contains('chrono-fps-mode')||event.pointerType==='touch'||!funSettings.mouseSensitivity)return;
-  setCustomCursorTarget(event.clientX,event.clientY,true);
-  cursorAura.classList.add('visible');
-},true);
-document.addEventListener('pointerleave',()=>{
-  if(cursorFrame)cancelAnimationFrame(cursorFrame);
-  cursorFrame=0;
-  cursorHasPosition=false;
-  cursorAura.classList.remove('visible');
-});
 document.addEventListener('click',event=>{
   if(!funSettings.screenShake)return;
   if(event.target instanceof Element&&event.target.closest('.fun-settings-overlay,.theme-overlay'))return;
@@ -2546,6 +2444,7 @@ renderKeyboardShortcuts();
 renderBackgroundSettings();
 loadSavedTheme();
 handleSharedTheme();
+updateNativeCursor();
 renderLaps();
 renderSaved();
 updateTimerDisplay();
