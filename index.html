@@ -2076,6 +2076,41 @@ $('themeBackgroundFit').addEventListener('click',event=>{
   const settings=getBackgroundSettings();
   settings.fit=button.dataset.bgFit;
   saveBackgroundSettings(settings);
+
+
+renderBackgroundSettings();
+});
+['bgBlur','bgBrightness','bgSaturate','bgOpacity'].forEach(id=>{
+  $(id).addEventListener('input',()=>{
+    const settings=getBackgroundSettings();
+    const key={bgBlur:'blur',bgBrightness:'brightness',bgSaturate:'saturate',bgOpacity:'opacity'}[id];
+    settings[key]=Number($(id).value);
+    saveBackgroundSettings(settings);renderBackgroundSettings();
+  });
+});
+$('themeBackgroundFile').addEventListener('change',event=>{
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>1.5*1024*1024) {
+    toast('PNG/JPEG/WebP/GIFの1.5MB以下の画像を選択してください');event.target.value='';return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const settings=getBackgroundSettings();
+    settings.localImage=String(reader.result||'');
+    if(saveBackgroundSettings(settings))toast('端末内の背景画像を保存しました');
+  };
+  reader.onerror=()=>toast('画像を読み込めませんでした');
+  reader.readAsDataURL(file);
+});
+$('themeBackgroundRemove').onclick=()=>{
+  const settings=getBackgroundSettings();settings.url='';settings.localImage='';
+  if(saveBackgroundSettings(settings)) {
+    $('themeBackgroundUrl').value='';$('themeBackgroundFile').value='';
+    toast('背景画像を削除しました');
+  }
+};
+
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
 const FUN_SETTINGS_DEFAULTS={mouseSensitivity:100,screenShake:35,timerPressure:35,lapCelebration:true};
 let funSettings={...FUN_SETTINGS_DEFAULTS};
@@ -2118,14 +2153,20 @@ function applyFunSettings(){
 }
 function openFunSettings(){
   const overlay=$('funSettingsOverlay');
+  if(!overlay)return;
   if(document.fullscreenElement===$('stopwatchView')&&overlay.parentElement!==$('stopwatchView'))$('stopwatchView').appendChild(overlay);
+  overlay.style.setProperty('display','flex','important');
+  overlay.style.setProperty('visibility','visible','important');
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden','false');
 }
 function closeFunSettings(){
   const overlay=$('funSettingsOverlay');
+  if(!overlay)return;
   overlay.classList.remove('open');
   overlay.setAttribute('aria-hidden','true');
+  overlay.style.setProperty('display','none','important');
+  overlay.style.removeProperty('visibility');
   if(overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
 }
 $('settingsOpenBtn').onclick=openFunSettings;
@@ -2179,39 +2220,6 @@ $('lapBtn').addEventListener('click',()=>{
 });
 funSettings=readFunSettings();
 applyFunSettings();
-
-renderBackgroundSettings();
-});
-['bgBlur','bgBrightness','bgSaturate','bgOpacity'].forEach(id=>{
-  $(id).addEventListener('input',()=>{
-    const settings=getBackgroundSettings();
-    const key={bgBlur:'blur',bgBrightness:'brightness',bgSaturate:'saturate',bgOpacity:'opacity'}[id];
-    settings[key]=Number($(id).value);
-    saveBackgroundSettings(settings);renderBackgroundSettings();
-  });
-});
-$('themeBackgroundFile').addEventListener('change',event=>{
-  const file=event.target.files&&event.target.files[0];
-  if(!file)return;
-  if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>1.5*1024*1024) {
-    toast('PNG/JPEG/WebP/GIFの1.5MB以下の画像を選択してください');event.target.value='';return;
-  }
-  const reader=new FileReader();
-  reader.onload=()=>{
-    const settings=getBackgroundSettings();
-    settings.localImage=String(reader.result||'');
-    if(saveBackgroundSettings(settings))toast('端末内の背景画像を保存しました');
-  };
-  reader.onerror=()=>toast('画像を読み込めませんでした');
-  reader.readAsDataURL(file);
-});
-$('themeBackgroundRemove').onclick=()=>{
-  const settings=getBackgroundSettings();settings.url='';settings.localImage='';
-  if(saveBackgroundSettings(settings)) {
-    $('themeBackgroundUrl').value='';$('themeBackgroundFile').value='';
-    toast('背景画像を削除しました');
-  }
-};
 
 renderBackgroundSettings();
 loadSavedTheme();
