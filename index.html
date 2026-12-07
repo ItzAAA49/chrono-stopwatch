@@ -510,7 +510,7 @@ body.chrono-global-cursor-active input[type="color"],
 body.chrono-global-cursor-active label[for],
 body.chrono-global-cursor-active summary,
 body.chrono-global-cursor-active select{
-  cursor:pointer!important;
+  cursor:none!important;
 }
 body.chrono-global-cursor-active input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 body.chrono-global-cursor-active textarea,
@@ -2370,6 +2370,7 @@ $('funSettingsReset').onclick=()=>{
 let cursorHotspotX=0;
 let cursorHotspotY=0;
 let lastCursorPointer=null;
+let cursorIsHand=false;
 const CURSOR_HAND_SELECTOR=[
   'button:not(:disabled)','a[href]','[role="button"]:not([aria-disabled="true"])',
   'input[type="button"]','input[type="submit"]','input[type="reset"]',
@@ -2377,19 +2378,103 @@ const CURSOR_HAND_SELECTOR=[
   'label[for]','summary','select'
 ].join(',');
 
+function drawHandCursor(visual,color,x,y){
+  const ctx=visual.getContext('2d');
+  if(!ctx)return;
+  const wantedExtent=Math.hypot(window.innerWidth,window.innerHeight)*(funSettings.mouseSize/100);
+  const scale=wantedExtent/48;
+  const width=40,height=48;
+  visual.width=Math.max(1,Math.ceil(width*scale));
+  visual.height=Math.max(1,Math.ceil(height*scale));
+  visual.style.width=visual.width+'px';
+  visual.style.height=visual.height+'px';
+  ctx.clearRect(0,0,visual.width,visual.height);
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  ctx.shadowColor='rgba(0,0,0,.24)';
+  ctx.shadowBlur=1.4;
+
+  // Original hand-drawn CHRONO pointing hand: raised index finger, thumb and folded fingers.
+  ctx.beginPath();
+  ctx.moveTo(17,2);
+  ctx.bezierCurveTo(14.4,2,13,4,13,7);
+  ctx.lineTo(13,24);
+  ctx.lineTo(8.8,20);
+  ctx.bezierCurveTo(6.2,17.7,3.3,18.6,2.1,21.2);
+  ctx.bezierCurveTo(1.1,23.2,2.1,25.2,3.7,27.2);
+  ctx.lineTo(14.3,40.4);
+  ctx.bezierCurveTo(16.7,43.7,20,46,24,46);
+  ctx.lineTo(30.5,46);
+  ctx.bezierCurveTo(34.7,46,37,43.6,37,39.5);
+  ctx.lineTo(37,28.8);
+  ctx.bezierCurveTo(37,25.7,35,23.6,32.2,23.6);
+  ctx.bezierCurveTo(31.3,20.7,28.5,19.6,25.7,21.1);
+  ctx.bezierCurveTo(24.4,18.1,21.5,17.6,19.4,19.6);
+  ctx.lineTo(19.4,7);
+  ctx.bezierCurveTo(19.4,4,18.5,2,17,2);
+  ctx.closePath();
+  ctx.fillStyle='#ffffff';
+  ctx.strokeStyle='#101827';
+  ctx.lineWidth=3.1;
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowColor='transparent';
+  ctx.strokeStyle=color;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(16.2,7);
+  ctx.lineTo(16.2,22.5);
+  ctx.moveTo(6.1,23.8);
+  ctx.lineTo(16.1,35.4);
+  ctx.stroke();
+
+  ctx.strokeStyle='#75808e';
+  ctx.globalAlpha=.72;
+  ctx.lineWidth=1.05;
+  ctx.beginPath();
+  ctx.moveTo(21.2,25.2);
+  ctx.bezierCurveTo(23.2,23.1,25.4,23.1,27.2,25.1);
+  ctx.moveTo(27.8,27.1);
+  ctx.bezierCurveTo(29.6,25.9,31.1,26.4,32,28.1);
+  ctx.stroke();
+  ctx.globalAlpha=1;
+
+  cursorHotspotX=17*scale;
+  cursorHotspotY=2*scale;
+  cursorIsHand=true;
+  visual.style.transform='translate3d('+(x-cursorHotspotX)+'px,'+(y-cursorHotspotY)+'px,0)';
+  visual.classList.add('visible');
+}
 function moveCustomCursor(x,y,target){
   const visual=$('chronoCursorVisual');
   if(!visual)return;
   const element=target instanceof Element?target:document.elementFromPoint(x,y);
   const overHand=!!(element&&element.closest(CURSOR_HAND_SELECTOR));
-  if(funSettings.mouseSize<=0||overHand){
+  if(funSettings.mouseSize<=0){
     visual.classList.remove('visible');
     return;
+  }
+  if(overHand){
+    if(!cursorIsHand){
+      const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00d9a3';
+      const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#00d9a3';
+      drawHandCursor(visual,color,x,y);
+    }else{
+      visual.style.transform='translate3d('+(x-cursorHotspotX)+'px,'+(y-cursorHotspotY)+'px,0)';
+      visual.classList.add('visible');
+    }
+    return;
+  }
+  if(cursorIsHand){
+    cursorIsHand=false;
+    updateNativeCursor(true);
   }
   visual.style.transform='translate3d('+(x-cursorHotspotX)+'px,'+(y-cursorHotspotY)+'px,0)';
   visual.classList.add('visible');
 }
-function updateNativeCursor(){
+function updateNativeCursor(skipPointerPosition=false){
   const visual=$('chronoCursorVisual');
   if(!visual)return;
   const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00d9a3';
@@ -2507,7 +2592,8 @@ function updateNativeCursor(){
     }
   }
 
-  if(lastCursorPointer){
+  cursorIsHand=false;
+  if(!skipPointerPosition&&lastCursorPointer){
     const target=document.elementFromPoint(lastCursorPointer.x,lastCursorPointer.y);
     moveCustomCursor(lastCursorPointer.x,lastCursorPointer.y,target);
   }
