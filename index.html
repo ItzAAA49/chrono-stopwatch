@@ -1187,6 +1187,7 @@ document.querySelectorAll('.tab').forEach(button => {
   };
 });
 
+const TIMER_STATE_KEY='chronoTimerPersistent_v1';
 let timerEnd = 0;
 let timerRemain = 300000;
 let timerRunning = false;
@@ -1207,6 +1208,17 @@ function normalizeTimerInputs() {
   $('minutes').value = String(clampInteger($('minutes').value, 0, 59));
   $('seconds').value = String(clampInteger($('seconds').value, 0, 59));
 }
+function saveTimerState() {
+  try {
+    const state={
+      hours:$('hours').value, minutes:$('minutes').value, seconds:$('seconds').value,
+      running:timerRunning, remain:timerRunning?Math.max(0,timerEnd-Date.now()):timerRemain,
+      endAt:timerRunning?timerEnd:0,
+      status:$('timerStatus').textContent
+    };
+    localStorage.setItem(TIMER_STATE_KEY,JSON.stringify(state));
+  } catch(error) {}
+}
 function updateTimerDisplay() {
   $('timerClock').textContent = timerFmt(timerRemain);
 }
@@ -1214,82 +1226,129 @@ function setTimerLocked(locked) {
   ['hours', 'minutes', 'seconds'].forEach(id => { $(id).disabled = locked; });
   document.querySelectorAll('[data-min]').forEach(button => { button.disabled = locked; });
 }
+function finishTimer(showToast) {
+  timerRunning=false;
+  timerRemain=0;
+  cancelAnimationFrame(timerFrame);
+  $('timerStart').textContent='開始';
+  $('timerStatus').textContent='時間になりました！';
+  setTimerLocked(false);
+  updateTimerDisplay();
+  saveTimerState();
+  if(showToast)toast('タイマー終了！');
+}
 function timerPaint() {
-  const left = Math.max(0, timerEnd - performance.now());
-  $('timerClock').textContent = timerFmt(left);
-  if (left <= 0) {
-    timerRunning = false;
-    timerRemain = 0;
-    cancelAnimationFrame(timerFrame);
-    $('timerStart').textContent = '開始';
-    $('timerStatus').textContent = '時間になりました！';
-    setTimerLocked(false);
-    toast('タイマー終了！');
-    return;
+  const left=Math.max(0,timerEnd-Date.now());
+  timerRemain=left;
+  $('timerClock').textContent=timerFmt(left);
+  if(left<=0) { finishTimer(true); return; }
+  saveTimerState();
+  timerFrame=requestAnimationFrame(timerPaint);
+}
+function refreshPersistentTimer() {
+  if(!timerRunning)return;
+  timerRemain=Math.max(0,timerEnd-Date.now());
+  if(timerRemain<=0) {finishTimer(false);return;}
+  updateTimerDisplay();
+  saveTimerState();
+}
+function restoreTimerState() {
+  try {
+    const state=JSON.parse(localStorage.getItem(TIMER_STATE_KEY)||'null');
+    if(!state)return;
+    $('hours').value=String(clampInteger(state.hours,0,99));
+    $('minutes').value=String(clampInteger(state.minutes,0,59));
+    $('seconds').value=String(clampInteger(state.seconds,0,59));
+    if(state.running && Number.isFinite(Number(state.endAt)) && Number(state.endAt)>0) {
+      timerEnd=Number(state.endAt);
+      timerRunning=true;
+      timerRemain=Math.max(0,timerEnd-Date.now());
+      if(timerRemain<=0) {finishTimer(false);return;}
+      $('timerStart').textContent='一時停止';
+      $('timerStatus').textContent='カウントダウン中';
+      setTimerLocked(true);
+      timerPaint();
+    } else {
+      timerRunning=false;
+      timerRemain=Number.isFinite(Number(state.remain))?Math.max(0,Number(state.remain)):getTimerSet();
+      $('timerStatus').textContent=state.status||'時間を設定して開始';
+      $('timerStart').textContent=timerRemain>0?'再開':'開始';
+      setTimerLocked(false);
+      updateTimerDisplay();
+    }
+  } catch(error) {
+    timerRunning=false;
+    timerRemain=getTimerSet();
+    updateTimerDisplay();
   }
-  timerFrame = requestAnimationFrame(timerPaint);
 }
 $('timerStart').onclick = () => {
-  if (timerRunning) {
-    timerRemain = Math.max(0, timerEnd - performance.now());
-    timerRunning = false;
+  if(timerRunning) {
+    timerRemain=Math.max(0,timerEnd-Date.now());
+    timerRunning=false;
     cancelAnimationFrame(timerFrame);
-    $('timerStart').textContent = '再開';
-    $('timerStatus').textContent = '一時停止中';
+    $('timerStart').textContent='再開';
+    $('timerStatus').textContent='一時停止中';
     setTimerLocked(false);
     updateTimerDisplay();
+    saveTimerState();
     return;
   }
-  if (timerRemain <= 0) timerRemain = getTimerSet();
-  if (timerRemain <= 0) {
-    toast('時間を設定してください');
-    return;
-  }
-  timerEnd = performance.now() + timerRemain;
-  timerRunning = true;
-  $('timerStart').textContent = '一時停止';
-  $('timerStatus').textContent = 'カウントダウン中';
+  if(timerRemain<=0)timerRemain=getTimerSet();
+  if(timerRemain<=0){toast('時間を設定してください');return;}
+  timerEnd=Date.now()+timerRemain;
+  timerRunning=true;
+  $('timerStart').textContent='一時停止';
+  $('timerStatus').textContent='カウントダウン中';
   setTimerLocked(true);
+  saveTimerState();
   timerPaint();
 };
 $('timerReset').onclick = () => {
-  timerRunning = false;
+  timerRunning=false;
   cancelAnimationFrame(timerFrame);
   normalizeTimerInputs();
-  timerRemain = getTimerSet();
-  $('timerStart').textContent = '開始';
-  $('timerStatus').textContent = '時間を設定して開始';
+  timerRemain=getTimerSet();
+  $('timerStart').textContent='開始';
+  $('timerStatus').textContent='時間を設定して開始';
   setTimerLocked(false);
   updateTimerDisplay();
+  saveTimerState();
 };
-['hours', 'minutes', 'seconds'].forEach(id => {
-  $(id).addEventListener('input', () => {
-    if (timerRunning) return;
-    timerRemain = getTimerSet();
+['hours','minutes','seconds'].forEach(id => {
+  $(id).addEventListener('input',()=>{
+    if(timerRunning)return;
+    timerRemain=getTimerSet();
     updateTimerDisplay();
+    saveTimerState();
   });
-  $(id).addEventListener('change', () => {
-    if (timerRunning) return;
+  $(id).addEventListener('change',()=>{
+    if(timerRunning)return;
     normalizeTimerInputs();
-    timerRemain = getTimerSet();
+    timerRemain=getTimerSet();
     updateTimerDisplay();
+    saveTimerState();
   });
 });
-document.querySelectorAll('[data-min]').forEach(button => {
-  button.onclick = () => {
-    timerRunning = false;
+document.querySelectorAll('[data-min]').forEach(button=>{
+  button.onclick=()=>{
+    timerRunning=false;
     cancelAnimationFrame(timerFrame);
-    $('hours').value = '0';
-    $('minutes').value = String(clampInteger(button.dataset.min, 1, 999));
-    $('seconds').value = '0';
+    $('hours').value='0';
+    $('minutes').value=String(clampInteger(button.dataset.min,1,999));
+    $('seconds').value='0';
     normalizeTimerInputs();
-    timerRemain = getTimerSet();
-    $('timerStart').textContent = '開始';
-    $('timerStatus').textContent = 'クイックセット完了';
+    timerRemain=getTimerSet();
+    $('timerStart').textContent='開始';
+    $('timerStatus').textContent='クイックセット完了';
     setTimerLocked(false);
     updateTimerDisplay();
+    saveTimerState();
   };
 });
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPersistentTimer();});
+window.addEventListener('pageshow',refreshPersistentTimer);
+restoreTimerState();
 
 const THEME_KEY = 'chronoTheme_v2';
 const CUSTOM_THEMES_KEY = 'chronoCustomThemes_v2';
