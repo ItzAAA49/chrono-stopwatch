@@ -680,15 +680,16 @@ body.chrono-global-cursor,body.chrono-global-cursor *{cursor:var(--chrono-global
       <button class="fun-settings-close" id="settingsCloseBtn" type="button" aria-label="設定を閉じる">×</button>
     </div>
     <div class="fun-settings-content">
-      <div class="fun-setting fun-setting-toggle-row">
-        <div><label for="fpsModeToggle">FPSモード</label><p>初期状態はONです。「クラシック」ならPC標準カーソルのまま使えます。OFFにするとFPSモードを無効にします。</p></div>
-        <label class="fun-switch"><input id="fpsModeToggle" type="checkbox" checked><span></span></label>
+      <div class="fun-setting">
+        <div class="fun-setting-top"><label for="funMouseSensitivity">FPSマウス感度</label><output id="funMouseSensitivityValue">100%</output></div>
+        <input id="funMouseSensitivity" type="range" min="10" max="200" step="5" value="100">
+        <p>FPSカーソルの移動感度を調節します。低いほどゆっくり、高いほど速く動きます。</p>
       </div>
       <div class="fun-setting">
-        <div class="fun-setting-top"><label for="funCursorStyle">FPSモードのカーソルデザイン</label><output id="fpsCursorState">ON</output></div>
-        <div class="fun-cursor-style-row"><label>デザインを選択</label><select id="funCursorStyle" class="fun-cursor-select"><option value="classic">クラシック（PC標準）</option><option value="crosshair">FPS照準</option><option value="circle">丸</option><option value="ring">リング</option><option value="square">スクエア</option></select></div>
-        <p>FPSモードをONにしたときだけ適用します。初期デザインはPC標準の矢印カーソルです。照準などに変更した場合だけ見た目が変わります。</p>
-        <p class="fun-cursor-theme-note">カスタムデザインの色は現在のテーマのメインカラーに自動で合います。</p>
+        <div class="fun-setting-top"><label for="funCursorStyle">FPSカーソルデザイン</label><output>自作デザイン</output></div>
+        <div class="fun-cursor-style-row"><label>デザインを選択</label><select id="funCursorStyle" class="fun-cursor-select"><option value="crosshair">FPS照準</option><option value="circle">丸い照準</option><option value="ring">リング照準</option><option value="square">スクエア照準</option></select></div>
+        <p>FPSモードは常時有効です。PC標準カーソルではなく、CHRONO独自の照準カーソルを使います。</p>
+        <p class="fun-cursor-theme-note">照準の色は現在のテーマのメインカラーに自動で合います。</p>
       </div>
       <div class="fun-setting fun-setting-toggle-row">
         <div><label for="funScreenShake">画面の揺れ</label><p>ボタンを押すたび、時空が少しだけ動揺します。</p></div>
@@ -2213,7 +2214,7 @@ $('themeBackgroundRemove').onclick=()=>{
 
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
 const KEYBOARD_SHORTCUTS_KEY='chronoKeyboardShortcuts_v1';
-const FUN_SETTINGS_DEFAULTS={fpsMode:true,cursorStyle:'classic',screenShake:true,timerPressure:true,lapCelebration:true};
+const FUN_SETTINGS_DEFAULTS={mouseSensitivity:100,cursorStyle:'crosshair',screenShake:true,timerPressure:true,lapCelebration:true};
 const KEYBOARD_SHORTCUTS_DEFAULTS={toggle:'Space',lap:'KeyL'};
 let keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
 let pendingKeyBinding=null;
@@ -2223,8 +2224,8 @@ function readFunSettings(){
     const saved=JSON.parse(localStorage.getItem(FUN_SETTINGS_KEY)||'{}');
     const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
     return {
-      fpsMode:saved.cursorVersion===4&&typeof saved.fpsMode==='boolean'?saved.fpsMode:true,
-      cursorStyle:['classic','circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
+      mouseSensitivity:Math.max(10,Math.min(200,Number(saved.mouseSensitivity)||FUN_SETTINGS_DEFAULTS.mouseSensitivity)),
+      cursorStyle:['circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
       screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
       timerPressure:asEnabled(saved.timerPressure,FUN_SETTINGS_DEFAULTS.timerPressure),
       lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
@@ -2291,16 +2292,15 @@ function cancelKeyCapture(){
   renderKeyboardShortcuts();
 }
 function saveFunSettings(){
-  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:4}));}catch(error){toast('設定を保存できませんでした');}
+  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:5}));}catch(error){toast('設定を保存できませんでした');}
 }
 function syncTimerPressure(){
   const enabled=!!(timerRunning&&funSettings.timerPressure);
   $('timerView').classList.toggle('chrono-pressure-enabled',enabled);
 }
 function applyFunSettings(){
-  $('fpsModeToggle').checked=funSettings.fpsMode;
-  $('fpsCursorState').textContent=funSettings.fpsMode?'ON':'OFF';
-  $('funCursorStyle').disabled=!funSettings.fpsMode;
+  $('funMouseSensitivity').value=String(funSettings.mouseSensitivity);
+  $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
   $('funCursorStyle').value=funSettings.cursorStyle;
   $('funScreenShake').checked=funSettings.screenShake;
   $('funTimerPressure').checked=funSettings.timerPressure;
@@ -2338,14 +2338,15 @@ document.addEventListener('fullscreenchange',()=>{
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
 });
-$('fpsModeToggle').addEventListener('change',event=>{
-  funSettings.fpsMode=!!event.target.checked;
-  applyFunSettings();
+$('funMouseSensitivity').addEventListener('input',event=>{
+  funSettings.mouseSensitivity=Math.max(10,Math.min(200,Number(event.target.value)||100));
+  $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
+  updateNativeCursor();
   saveFunSettings();
 });
 $('funCursorStyle').addEventListener('change',event=>{
   const style=event.target.value;
-  funSettings.cursorStyle=['classic','circle','ring','crosshair','square'].includes(style)?style:'classic';
+  funSettings.cursorStyle=['circle','ring','crosshair','square'].includes(style)?style:'crosshair';
   applyFunSettings();
   saveFunSettings();
 });
@@ -2389,18 +2390,18 @@ $('funSettingsReset').onclick=()=>{
   toast('どうでもいい設定を初期化しました');
 };
 function updateNativeCursor(){
-  if(!funSettings.fpsMode||funSettings.cursorStyle==='classic'){
-    document.body.classList.remove('chrono-global-cursor');
-    document.body.style.removeProperty('--chrono-global-cursor');
-    return;
-  }
+  document.body.classList.remove('chrono-global-cursor');
+  document.body.style.removeProperty('--chrono-global-cursor');
   const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00d9a3';
   const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#00d9a3';
   const canvas=document.createElement('canvas');
-  canvas.width=32;canvas.height=32;
+  const cursorSize=Math.max(12,Math.min(48,Math.round(32*funSettings.mouseSensitivity/100)));
+  canvas.width=cursorSize;canvas.height=cursorSize;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
   const style=funSettings.cursorStyle;
+  const scale=cursorSize/32;
+  ctx.scale(scale,scale);
   ctx.lineCap='square';
   if(style==='crosshair'){
     const drawArms=()=>{
@@ -2428,7 +2429,7 @@ function updateNativeCursor(){
     ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(16,16,9,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(16,16,6.5,0,Math.PI*2);ctx.fill();
   }
-  document.body.style.setProperty('--chrono-global-cursor','url("'+canvas.toDataURL('image/png')+'") 16 16, crosshair');
+  document.body.style.setProperty('--chrono-global-cursor','url("'+canvas.toDataURL('image/png')+'") '+Math.round(cursorSize/2)+' '+Math.round(cursorSize/2)+', crosshair');
   document.body.classList.add('chrono-global-cursor');
 }
 document.addEventListener('click',event=>{
