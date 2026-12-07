@@ -511,13 +511,56 @@ body #chronoCursorAura.cursor-crosshair:before{width:18px;height:2px}
 body #chronoCursorAura.cursor-crosshair:after{width:2px;height:18px}
 
 body #chronoCursorAura,body.chrono-custom-cursor #chronoCursorAura{
-  z-index:10050!important;width:14px!important;height:14px!important;
+  z-index:10050!important;
+  pointer-events:none!important;
+  position:fixed!important;
+  left:0!important;top:0!important;
+  margin:0!important;
+  transform:translate3d(-100px,-100px,0);
+}
+body.chrono-custom-cursor #chronoCursorAura.visible{opacity:1!important}
+
+/* Each cursor shape owns its geometry; no shared rule may force every shape into a dot. */
+body #chronoCursorAura.cursor-circle{
+  width:14px!important;height:14px!important;
   border:2px solid var(--panel)!important;border-radius:50%!important;
   background:var(--accent)!important;
   box-shadow:0 0 12px color-mix(in srgb,var(--accent) 58%,transparent),0 0 2px #0008!important;
-  pointer-events:none!important;
 }
-body.chrono-custom-cursor #chronoCursorAura.visible{opacity:1!important}
+body #chronoCursorAura.cursor-ring{
+  width:18px!important;height:18px!important;
+  border:2px solid var(--accent)!important;border-radius:50%!important;
+  background:transparent!important;
+  box-shadow:0 0 0 1px var(--panel),0 0 12px color-mix(in srgb,var(--accent) 58%,transparent)!important;
+}
+body #chronoCursorAura.cursor-square{
+  width:14px!important;height:14px!important;
+  border:2px solid var(--panel)!important;border-radius:2px!important;
+  background:var(--accent)!important;
+  box-shadow:0 0 12px color-mix(in srgb,var(--accent) 58%,transparent)!important;
+}
+body #chronoCursorAura.cursor-crosshair{
+  width:26px!important;height:26px!important;
+  border:0!important;border-radius:0!important;
+  background:radial-gradient(circle,var(--accent) 0 1.5px,transparent 1.8px)!important;
+  box-shadow:none!important;
+}
+body #chronoCursorAura.cursor-crosshair:before,
+body #chronoCursorAura.cursor-crosshair:after{
+  content:""!important;position:absolute!important;display:block!important;
+  left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  border:0!important;border-radius:2px!important;
+  box-shadow:0 0 3px color-mix(in srgb,var(--accent) 75%,transparent)!important;
+}
+body #chronoCursorAura.cursor-crosshair:before{
+  width:26px!important;height:2px!important;
+  background:linear-gradient(90deg,var(--accent) 0 31%,transparent 31% 69%,var(--accent) 69% 100%)!important;
+}
+body #chronoCursorAura.cursor-crosshair:after{
+  width:2px!important;height:26px!important;
+  background:linear-gradient(180deg,var(--accent) 0 31%,transparent 31% 69%,var(--accent) 69% 100%)!important;
+}
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">
   <span class="brand-mark" aria-hidden="true">
     <svg viewBox="0 0 48 48" role="presentation" focusable="false">
