@@ -444,6 +444,14 @@ body>.wrap { position:relative; z-index:1; }
 }
 
 /* Deliberately unnecessary settings */
+.fun-setting-tag{font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:800}
+.fun-keybind-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.fun-keybind-row strong{display:block;font-size:13px;color:var(--text)}
+.fun-keybind-row small{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
+.fun-keybind-button{min-width:108px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-alt);color:var(--text);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.fun-keybind-button:hover,.fun-keybind-button.capturing{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.fun-keybind-status{margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+
 .fun-settings-overlay{display:none;position:fixed;inset:0;z-index:10000;padding:14px;align-items:center;justify-content:center;background:rgba(8,13,24,.54);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .fun-settings-overlay.open{display:flex}
 .fun-settings-modal{width:min(620px,calc(100vw - 28px));max-height:min(760px,calc(100dvh - 28px));display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:15px;box-shadow:0 24px 90px rgba(0,0,0,.28)}
@@ -598,19 +606,23 @@ body>.wrap { position:relative; z-index:1; }
         <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="100">
         <p>CHRONO内の演出リングの追従速度です。OSや本物のマウス設定は変わりません。</p>
       </div>
-      <div class="fun-setting">
-        <div class="fun-setting-top"><label for="funScreenShake">画面の揺れ</label><output id="funScreenShakeValue">35%</output></div>
-        <input id="funScreenShake" type="range" min="0" max="100" step="5" value="35">
-        <p>ボタンを押すたび、時空が少しだけ動揺します。0%なら冷静です。</p>
+      <div class="fun-setting fun-setting-toggle-row">
+        <div><label for="funScreenShake">画面の揺れ</label><p>ボタンを押すたび、時空が少しだけ動揺します。</p></div>
+        <label class="fun-switch"><input id="funScreenShake" type="checkbox" checked><span></span></label>
       </div>
-      <div class="fun-setting">
-        <div class="fun-setting-top"><label for="funTimerPressure">タイマーの威圧感</label><output id="funTimerPressureValue">35%</output></div>
-        <input id="funTimerPressure" type="range" min="0" max="100" step="5" value="35">
-        <p>計測中の数字がゆっくり膨らみます。時間の流れは速くなりません。</p>
+      <div class="fun-setting fun-setting-toggle-row">
+        <div><label for="funTimerPressure">タイマーの威圧感</label><p>計測中の数字がゆっくり膨らみます。時間の流れは速くなりません。</p></div>
+        <label class="fun-switch"><input id="funTimerPressure" type="checkbox" checked><span></span></label>
       </div>
       <div class="fun-setting fun-setting-toggle-row">
         <div><label for="funLapCelebration">ラップ祝福演出</label><p>ラップを記録すると、パネルが一瞬だけ祝福します。</p></div>
         <label class="fun-switch"><input id="funLapCelebration" type="checkbox" checked><span></span></label>
+      </div>
+      <div class="fun-setting">
+        <div class="fun-setting-top"><label>キーボードショートカット</label><span class="fun-setting-tag">KEY BINDINGS</span></div>
+        <div class="fun-keybind-row"><div><strong>開始 / 一時停止</strong><small>ストップウォッチ・タイマー共通</small></div><button class="fun-keybind-button" type="button" data-keybind="toggle">Space</button></div>
+        <div class="fun-keybind-row"><div><strong>ラップ記録</strong><small>ストップウォッチ計測中のみ</small></div><button class="fun-keybind-button" type="button" data-keybind="lap">L</button></div>
+        <p class="fun-keybind-status" id="funKeybindStatus">「変更」を押してから、割り当てたいキーを押してください。</p>
       </div>
     </div>
     <div class="fun-settings-footer"><span>設定はこの端末のブラウザに保存されます。</span><button class="btn" id="funSettingsReset" type="button">設定を初期化</button></div>
@@ -1988,7 +2000,7 @@ document.addEventListener('keydown',event=>{
      (target.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""],[role="textbox"]') ||
       target.isContentEditable)) return;
 
-  if(event.code==='Space' || event.key===' ') {
+  if(event.code===keyBindings.toggle) {
     event.preventDefault();
     if(!$('stopwatchView').classList.contains('hidden')) {
       $('startBtn').click();
@@ -1998,7 +2010,7 @@ document.addEventListener('keydown',event=>{
     return;
   }
 
-  if((event.code==='KeyL' || String(event.key).toLowerCase()==='l') &&
+  if(event.code===keyBindings.lap &&
      !$('stopwatchView').classList.contains('hidden') && running) {
     event.preventDefault();
     $('lapBtn').click();
@@ -2112,35 +2124,79 @@ $('themeBackgroundRemove').onclick=()=>{
 };
 
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
-const FUN_SETTINGS_DEFAULTS={mouseSensitivity:100,screenShake:35,timerPressure:35,lapCelebration:true};
+const KEYBOARD_SHORTCUTS_KEY='chronoKeyboardShortcuts_v1';
+const FUN_SETTINGS_DEFAULTS={mouseSensitivity:100,screenShake:true,timerPressure:true,lapCelebration:true};
+const KEYBOARD_SHORTCUTS_DEFAULTS={toggle:'Space',lap:'KeyL'};
+let keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
+let pendingKeyBinding=null;
 let funSettings={...FUN_SETTINGS_DEFAULTS};
 let cursorAura=null;
 function readFunSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem(FUN_SETTINGS_KEY)||'{}');
+    const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
     return {
       mouseSensitivity:clampInteger(saved.mouseSensitivity??FUN_SETTINGS_DEFAULTS.mouseSensitivity,0,200),
-      screenShake:clampInteger(saved.screenShake??FUN_SETTINGS_DEFAULTS.screenShake,0,100),
-      timerPressure:clampInteger(saved.timerPressure??FUN_SETTINGS_DEFAULTS.timerPressure,0,100),
+      screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
+      timerPressure:asEnabled(saved.timerPressure,FUN_SETTINGS_DEFAULTS.timerPressure),
       lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
     };
   }catch(error){return {...FUN_SETTINGS_DEFAULTS};}
+}
+function validShortcutCode(code){
+  return code==='Space'||/^Key[A-Z]$/.test(code)||/^Digit[0-9]$/.test(code)||/^Numpad[0-9]$/.test(code);
+}
+function loadKeyboardShortcuts(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(KEYBOARD_SHORTCUTS_KEY)||'{}');
+    const toggle=validShortcutCode(saved.toggle)?saved.toggle:KEYBOARD_SHORTCUTS_DEFAULTS.toggle;
+    let lap=validShortcutCode(saved.lap)?saved.lap:KEYBOARD_SHORTCUTS_DEFAULTS.lap;
+    if(lap===toggle)lap=KEYBOARD_SHORTCUTS_DEFAULTS.lap===toggle?'KeyL':KEYBOARD_SHORTCUTS_DEFAULTS.lap;
+    keyBindings={toggle,lap};
+  }catch(error){keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};}
+}
+function saveKeyboardShortcuts(){
+  try{localStorage.setItem(KEYBOARD_SHORTCUTS_KEY,JSON.stringify(keyBindings));}
+  catch(error){$('funKeybindStatus').textContent='キー設定を保存できませんでした。';}
+}
+function shortcutLabel(code){
+  if(code==='Space')return 'Space';
+  if(code.startsWith('Key'))return code.slice(3);
+  if(code.startsWith('Digit'))return code.slice(5);
+  if(code.startsWith('Numpad'))return 'Num '+code.slice(6);
+  return code;
+}
+function renderKeyboardShortcuts(){
+  document.querySelectorAll('[data-keybind]').forEach(button=>{
+    const action=button.dataset.keybind;
+    button.textContent=shortcutLabel(keyBindings[action]);
+    button.classList.toggle('capturing',pendingKeyBinding===action);
+    button.setAttribute('aria-pressed',String(pendingKeyBinding===action));
+  });
+}
+function beginKeyCapture(action){
+  pendingKeyBinding=action;
+  $('funKeybindStatus').textContent='キーを押してください（Escでキャンセル）';
+  renderKeyboardShortcuts();
+}
+function cancelKeyCapture(){
+  pendingKeyBinding=null;
+  $('funKeybindStatus').textContent='キーの変更をキャンセルしました。';
+  renderKeyboardShortcuts();
 }
 function saveFunSettings(){
   try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify(funSettings));}catch(error){toast('設定を保存できませんでした');}
 }
 function syncTimerPressure(){
-  const enabled=!!(timerRunning&&funSettings.timerPressure>0);
+  const enabled=!!(timerRunning&&funSettings.timerPressure);
   $('timerView').classList.toggle('chrono-pressure-enabled',enabled);
 }
 function applyFunSettings(){
   $('funMouseSensitivity').value=String(funSettings.mouseSensitivity);
-  $('funScreenShake').value=String(funSettings.screenShake);
-  $('funTimerPressure').value=String(funSettings.timerPressure);
+  $('funScreenShake').checked=funSettings.screenShake;
+  $('funTimerPressure').checked=funSettings.timerPressure;
   $('funLapCelebration').checked=funSettings.lapCelebration;
   $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
-  $('funScreenShakeValue').textContent=funSettings.screenShake+'%';
-  $('funTimerPressureValue').textContent=funSettings.timerPressure+'%';
   const mouse=funSettings.mouseSensitivity;
   if(cursorAura){
     cursorAura.style.transitionDuration=Math.max(25,370-mouse*1.65)+'ms';
@@ -2148,7 +2204,7 @@ function applyFunSettings(){
     cursorAura.style.height=(14+mouse*.035)+'px';
     if(mouse===0)cursorAura.classList.remove('visible');
   }
-  $('timerView').style.setProperty('--chrono-pressure-scale',(1+funSettings.timerPressure/100*.035).toFixed(3));
+  $('timerView').style.setProperty('--chrono-pressure-scale',funSettings.timerPressure?'1.035':'1');
   syncTimerPressure();
 }
 function openFunSettings(){
@@ -2181,10 +2237,42 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
 });
 $('funMouseSensitivity').addEventListener('input',event=>{funSettings.mouseSensitivity=clampInteger(event.target.value,0,200);applyFunSettings();saveFunSettings();});
-$('funScreenShake').addEventListener('input',event=>{funSettings.screenShake=clampInteger(event.target.value,0,100);applyFunSettings();saveFunSettings();});
-$('funTimerPressure').addEventListener('input',event=>{funSettings.timerPressure=clampInteger(event.target.value,0,100);applyFunSettings();saveFunSettings();});
+$('funScreenShake').addEventListener('change',event=>{funSettings.screenShake=!!event.target.checked;applyFunSettings();saveFunSettings();});
+$('funTimerPressure').addEventListener('change',event=>{funSettings.timerPressure=!!event.target.checked;applyFunSettings();saveFunSettings();});
 $('funLapCelebration').addEventListener('change',event=>{funSettings.lapCelebration=!!event.target.checked;saveFunSettings();});
-$('funSettingsReset').onclick=()=>{funSettings={...FUN_SETTINGS_DEFAULTS};applyFunSettings();saveFunSettings();toast('どうでもいい設定を初期化しました');};
+document.querySelectorAll('[data-keybind]').forEach(button=>button.addEventListener('click',()=>beginKeyCapture(button.dataset.keybind)));
+document.addEventListener('keydown',event=>{
+  if(!pendingKeyBinding)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(event.code==='Escape'){cancelKeyCapture();return;}
+  if(!validShortcutCode(event.code)){
+    $('funKeybindStatus').textContent='A〜Z、0〜9、テンキー、Spaceから選んでください。';
+    return;
+  }
+  const other=pendingKeyBinding==='toggle'?'lap':'toggle';
+  if(keyBindings[other]===event.code){
+    $('funKeybindStatus').textContent='そのキーはもう一方の操作で使用中です。別のキーを選んでください。';
+    return;
+  }
+  keyBindings[pendingKeyBinding]=event.code;
+  const actionName=pendingKeyBinding==='toggle'?'開始 / 一時停止':'ラップ記録';
+  pendingKeyBinding=null;
+  saveKeyboardShortcuts();
+  renderKeyboardShortcuts();
+  $('funKeybindStatus').textContent=actionName+'を「'+shortcutLabel(event.code)+'」に設定しました。';
+},true);
+$('funSettingsReset').onclick=()=>{
+  funSettings={...FUN_SETTINGS_DEFAULTS};
+  keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
+  pendingKeyBinding=null;
+  applyFunSettings();
+  saveFunSettings();
+  saveKeyboardShortcuts();
+  renderKeyboardShortcuts();
+  $('funKeybindStatus').textContent='キーボード設定を初期値に戻しました。';
+  toast('どうでもいい設定を初期化しました');
+};
 cursorAura=document.createElement('div');
 cursorAura.id='chronoCursorAura';
 cursorAura.setAttribute('aria-hidden','true');
@@ -2204,7 +2292,7 @@ document.addEventListener('click',event=>{
   if(!view)return;
   const panel=view.querySelector('.panel');
   if(!panel)return;
-  panel.style.setProperty('--chrono-shake',((funSettings.screenShake/100)*7).toFixed(2)+'px');
+  panel.style.setProperty('--chrono-shake','5px');
   panel.classList.remove('chrono-shake');
   void panel.offsetWidth;
   panel.classList.add('chrono-shake');
@@ -2219,7 +2307,9 @@ $('lapBtn').addEventListener('click',()=>{
   view.addEventListener('animationend',()=>view.classList.remove('chrono-lap-celebrate'),{once:true});
 });
 funSettings=readFunSettings();
+loadKeyboardShortcuts();
 applyFunSettings();
+renderKeyboardShortcuts();
 
 renderBackgroundSettings();
 loadSavedTheme();
