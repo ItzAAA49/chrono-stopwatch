@@ -444,6 +444,13 @@ body>.wrap { position:relative; z-index:1; }
 }
 
 /* Deliberately unnecessary settings */
+.fun-keybind-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fun-keybind-cancel{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--panel-alt);color:var(--muted);font:inherit;font-size:11px;cursor:pointer}
+.fun-keybind-cancel[hidden]{display:none}
+body.chrono-custom-cursor,body.chrono-custom-cursor *{cursor:none!important}
+#chronoCursorAura{z-index:10050;width:14px;height:14px;border:2px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 58%,transparent),0 0 2px #0008;opacity:0}
+#chronoCursorAura.visible{opacity:1}
+
 .fun-setting-tag{font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:800}
 .fun-keybind-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .fun-keybind-row strong{display:block;font-size:13px;color:var(--text)}
@@ -604,7 +611,7 @@ body>.wrap { position:relative; z-index:1; }
       <div class="fun-setting">
         <div class="fun-setting-top"><label for="funMouseSensitivity">マウス感度</label><output id="funMouseSensitivityValue">100%</output></div>
         <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="100">
-        <p>CHRONO内の演出リングの追従速度です。OSや本物のマウス設定は変わりません。</p>
+        <p>ページ内では通常の矢印を隠し、丸いカーソルだけを表示します。感度で丸の追従速度を調整できます。0%では通常カーソルに戻ります。</p>
       </div>
       <div class="fun-setting fun-setting-toggle-row">
         <div><label for="funScreenShake">画面の揺れ</label><p>ボタンを押すたび、時空が少しだけ動揺します。</p></div>
@@ -622,7 +629,7 @@ body>.wrap { position:relative; z-index:1; }
         <div class="fun-setting-top"><label>キーボードショートカット</label><span class="fun-setting-tag">KEY BINDINGS</span></div>
         <div class="fun-keybind-row"><div><strong>開始 / 一時停止</strong><small>ストップウォッチ・タイマー共通</small></div><button class="fun-keybind-button" type="button" data-keybind="toggle">Space</button></div>
         <div class="fun-keybind-row"><div><strong>ラップ記録</strong><small>ストップウォッチ計測中のみ</small></div><button class="fun-keybind-button" type="button" data-keybind="lap">L</button></div>
-        <p class="fun-keybind-status" id="funKeybindStatus">「変更」を押してから、割り当てたいキーを押してください。</p>
+        <div class="fun-keybind-actions"><p class="fun-keybind-status" id="funKeybindStatus">「変更」を押してから、割り当てたいキーを押してください。</p><button class="fun-keybind-cancel" id="funKeybindCancel" type="button" hidden>変更をキャンセル</button></div>
       </div>
     </div>
     <div class="fun-settings-footer"><span>設定はこの端末のブラウザに保存されます。</span><button class="btn" id="funSettingsReset" type="button">設定を初期化</button></div>
@@ -1991,16 +1998,19 @@ document.addEventListener('keydown',event=>{
 
 // Keyboard shortcuts: Space toggles the active clock; L records a stopwatch lap.
 document.addEventListener('keydown',event=>{
-  if(event.defaultPrevented || event.repeat || event.isComposing ||
-     event.ctrlKey || event.altKey || event.metaKey) return;
+  if(event.defaultPrevented || event.repeat || event.isComposing) return;
   if($('themeOverlay').classList.contains('open') || $('funSettingsOverlay').classList.contains('open')) return;
+
+  const pressedCode=keyboardCodeFromEvent(event);
+  const isModifierKey=/^(Control|Alt|Meta)(Left|Right)$/.test(event.code);
+  if((event.ctrlKey||event.altKey||event.metaKey)&&!isModifierKey)return;
 
   const target=event.target;
   if(target instanceof Element &&
      (target.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""],[role="textbox"]') ||
       target.isContentEditable)) return;
 
-  if(event.code===keyBindings.toggle) {
+  if(pressedCode===keyBindings.toggle) {
     event.preventDefault();
     if(!$('stopwatchView').classList.contains('hidden')) {
       $('startBtn').click();
@@ -2010,7 +2020,7 @@ document.addEventListener('keydown',event=>{
     return;
   }
 
-  if(event.code===keyBindings.lap &&
+  if(pressedCode===keyBindings.lap &&
      !$('stopwatchView').classList.contains('hidden') && running) {
     event.preventDefault();
     $('lapBtn').click();
@@ -2143,8 +2153,13 @@ function readFunSettings(){
     };
   }catch(error){return {...FUN_SETTINGS_DEFAULTS};}
 }
+function keyboardCodeFromEvent(event){
+  if(event.code&&event.code!=='Unidentified')return event.code;
+  if(event.key&&event.key!=='Unidentified')return 'KeyValue:'+event.key;
+  return '';
+}
 function validShortcutCode(code){
-  return code==='Space'||/^Key[A-Z]$/.test(code)||/^Digit[0-9]$/.test(code)||/^Numpad[0-9]$/.test(code);
+  return typeof code==='string'&&code.length>0&&code!=='Unidentified';
 }
 function loadKeyboardShortcuts(){
   try{
@@ -2160,7 +2175,18 @@ function saveKeyboardShortcuts(){
   catch(error){$('funKeybindStatus').textContent='キー設定を保存できませんでした。';}
 }
 function shortcutLabel(code){
-  if(code==='Space')return 'Space';
+  const labels={
+    Space:'Space',Backspace:'Backspace',Enter:'Enter',NumpadEnter:'Num Enter',
+    Tab:'Tab',Escape:'Esc',Delete:'Delete',Insert:'Insert',Home:'Home',End:'End',
+    PageUp:'Page Up',PageDown:'Page Down',ArrowUp:'↑',ArrowDown:'↓',
+    ArrowLeft:'←',ArrowRight:'→',CapsLock:'Caps Lock',ContextMenu:'Menu',
+    ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',
+    ControlRight:'Right Ctrl',AltLeft:'Left Alt',AltRight:'Right Alt',
+    MetaLeft:'Left Meta',MetaRight:'Right Meta',Pause:'Pause',PrintScreen:'PrtSc',
+    ScrollLock:'Scroll Lock',NumLock:'Num Lock'
+  };
+  if(labels[code])return labels[code];
+  if(code.startsWith('KeyValue:'))return code.slice(9);
   if(code.startsWith('Key'))return code.slice(3);
   if(code.startsWith('Digit'))return code.slice(5);
   if(code.startsWith('Numpad'))return 'Num '+code.slice(6);
@@ -2176,12 +2202,14 @@ function renderKeyboardShortcuts(){
 }
 function beginKeyCapture(action){
   pendingKeyBinding=action;
-  $('funKeybindStatus').textContent='キーを押してください（Escでキャンセル）';
+  $('funKeybindStatus').textContent='割り当てたいキーを押してください。Backspace・Enter・Escなども登録できます。';
+  $('funKeybindCancel').hidden=false;
   renderKeyboardShortcuts();
 }
 function cancelKeyCapture(){
   pendingKeyBinding=null;
   $('funKeybindStatus').textContent='キーの変更をキャンセルしました。';
+  $('funKeybindCancel').hidden=true;
   renderKeyboardShortcuts();
 }
 function saveFunSettings(){
@@ -2198,10 +2226,11 @@ function applyFunSettings(){
   $('funLapCelebration').checked=funSettings.lapCelebration;
   $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
   const mouse=funSettings.mouseSensitivity;
+  document.body.classList.toggle('chrono-custom-cursor',mouse>0);
   if(cursorAura){
-    cursorAura.style.transitionDuration=Math.max(25,370-mouse*1.65)+'ms';
-    cursorAura.style.width=(14+mouse*.035)+'px';
-    cursorAura.style.height=(14+mouse*.035)+'px';
+    cursorAura.style.transitionDuration=Math.max(0,100-mouse*.5)+'ms';
+    cursorAura.style.width='14px';
+    cursorAura.style.height='14px';
     if(mouse===0)cursorAura.classList.remove('visible');
   }
   $('timerView').style.setProperty('--chrono-pressure-scale',funSettings.timerPressure?'1.035':'1');
@@ -2245,23 +2274,25 @@ document.addEventListener('keydown',event=>{
   if(!pendingKeyBinding)return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  if(event.code==='Escape'){cancelKeyCapture();return;}
-  if(!validShortcutCode(event.code)){
-    $('funKeybindStatus').textContent='A〜Z、0〜9、テンキー、Spaceから選んでください。';
+  const code=keyboardCodeFromEvent(event);
+  if(!validShortcutCode(code)){
+    $('funKeybindStatus').textContent='このキーはブラウザから認識されません。別のキーを押してください。';
     return;
   }
   const other=pendingKeyBinding==='toggle'?'lap':'toggle';
-  if(keyBindings[other]===event.code){
+  if(keyBindings[other]===code){
     $('funKeybindStatus').textContent='そのキーはもう一方の操作で使用中です。別のキーを選んでください。';
     return;
   }
-  keyBindings[pendingKeyBinding]=event.code;
   const actionName=pendingKeyBinding==='toggle'?'開始 / 一時停止':'ラップ記録';
+  keyBindings[pendingKeyBinding]=code;
   pendingKeyBinding=null;
+  $('funKeybindCancel').hidden=true;
   saveKeyboardShortcuts();
   renderKeyboardShortcuts();
-  $('funKeybindStatus').textContent=actionName+'を「'+shortcutLabel(event.code)+'」に設定しました。';
+  $('funKeybindStatus').textContent=actionName+'を「'+shortcutLabel(code)+'」に設定しました。';
 },true);
+$('funKeybindCancel').onclick=cancelKeyCapture;
 $('funSettingsReset').onclick=()=>{
   funSettings={...FUN_SETTINGS_DEFAULTS};
   keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
