@@ -432,6 +432,16 @@ body>.wrap { position:relative; z-index:1; }
  .saved-lap-head,.saved-lap-row{grid-template-columns:46px minmax(0,1fr) minmax(0,1fr);gap:5px;padding-left:3px;padding-right:3px}
  .saved-lap-row{font-size:12px}
 }
+
+/* PDF export controls */
+.saved-record-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.btn.pdf-export{color:var(--accent);background:var(--soft);border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
+.btn.pdf-export:hover{filter:brightness(.96);background:var(--soft);border-color:var(--accent)}
+.btn.pdf-export:disabled{opacity:.38}
+@media(max-width:700px){
+ .saved-record-actions{display:grid;grid-template-columns:1fr;gap:5px}
+ .saved-record-actions .btn{width:100%;padding:7px 9px;font-size:11px}
+}
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">
   <span class="brand-mark" aria-hidden="true">
     <svg viewBox="0 0 48 48" role="presentation" focusable="false">
@@ -534,7 +544,7 @@ body>.wrap { position:relative; z-index:1; }
     </div>
   </section>
 </div>
-<section class="panel fullscreen-stopwatch-panel"><div class="eyebrow">STOPWATCH / 01</div><div class="clock" id="swClock">00:00:00<span class="ms">.00</span></div><div class="status" id="swStatus">READY — 計測待機中</div><div class="buttons"><button class="btn primary" id="startBtn">スタート</button><button class="btn lap" id="lapBtn" disabled>ラップ</button><button class="btn" id="resetBtn">クリア</button><button class="btn" id="fullScreenBtn" type="button">全画面</button></div><div class="metrics"><div class="metric"><small>ラップ数</small><strong id="lapCount">0</strong></div><div class="metric"><small>最速ラップ</small><strong id="bestLap">--:--.--</strong></div></div><div class="buttons" style="margin-top:18px"><button class="btn" id="saveBtn" disabled>記録を保存</button></div><div class="notice">ラップごとの区間タイム・累計タイムもまとめて保存します</div></section><section class="panel fullscreen-laps-panel"><div class="sectionhead"><h2>ラップ記録</h2><span class="count" id="lapHeaderCount">0 LAP</span></div><div id="laps" class="laps"><div class="empty">スタートしてラップを記録しよう</div></div></section></main>
+<section class="panel fullscreen-stopwatch-panel"><div class="eyebrow">STOPWATCH / 01</div><div class="clock" id="swClock">00:00:00<span class="ms">.00</span></div><div class="status" id="swStatus">READY — 計測待機中</div><div class="buttons"><button class="btn primary" id="startBtn">スタート</button><button class="btn lap" id="lapBtn" disabled>ラップ</button><button class="btn" id="resetBtn">クリア</button><button class="btn" id="fullScreenBtn" type="button">全画面</button></div><div class="metrics"><div class="metric"><small>ラップ数</small><strong id="lapCount">0</strong></div><div class="metric"><small>最速ラップ</small><strong id="bestLap">--:--.--</strong></div></div><div class="buttons" style="margin-top:18px"><button class="btn" id="saveBtn" disabled>記録を保存</button><button class="btn pdf-export" id="exportLapPdfBtn" disabled>ラップをPDF保存</button></div><div class="notice">ラップごとの区間タイム・累計タイムもまとめて保存・PDF出力できます</div></section><section class="panel fullscreen-laps-panel"><div class="sectionhead"><h2>ラップ記録</h2><span class="count" id="lapHeaderCount">0 LAP</span></div><div id="laps" class="laps"><div class="empty">スタートしてラップを記録しよう</div></div></section></main>
 <main id="timerView" class="grid hidden"><section class="panel"><div class="eyebrow">COUNTDOWN / 02</div><div class="timerdisplay" id="timerClock">00:05:00</div><div class="timerinputs"><div><label>時間</label><input id="hours" type="number" min="0" max="99" value="0"></div><span class="colon">:</span><div><label>分</label><input id="minutes" type="number" min="0" max="59" value="5"></div><span class="colon">:</span><div><label>秒</label><input id="seconds" type="number" min="0" max="59" value="0"></div></div><div class="buttons"><button class="btn" id="timerReset">設定に戻す</button><button class="btn primary" id="timerStart">開始</button></div><div class="status" id="timerStatus" style="margin-top:18px">時間を設定して開始</div><div class="notice">終了時に画面上で通知します</div></section><section class="panel"><div class="eyebrow">QUICK SET / SHORTCUT</div><h2>クイックタイマー</h2><div class="buttons" style="margin-top:22px"><button class="btn" data-min="1">1分</button><button class="btn" data-min="3">3分</button><button class="btn" data-min="5">5分</button><button class="btn" data-min="10">10分</button><button class="btn" data-min="15">15分</button><button class="btn" data-min="30">30分</button></div><div class="notice">ボタンで時間をセット</div></section></main>
 <main id="savedView" class="grid hidden"><section class="panel"><div class="sectionhead"><h2>保存した計測</h2><button class="btn danger small" id="clearSaved">すべて削除</button></div><div id="savedList"><div class="empty">保存データはまだありません</div></div></section><section class="panel"><div class="eyebrow">端末内アーカイブ</div><h2>端末内保存について</h2><p style="color:var(--muted);line-height:1.8;font-size:14px">記録はこのブラウザの端末内だけに保存されます。サーバーへ送信・同期しないため、他端末に保存データが共有されることはありません。ブラウザのデータ削除やシークレットモードでは消えることがあります。</p><button class="btn" id="exportBtn">JSONで書き出す</button><div class="notice">バックアップ用のファイルを保存できます</div></section></main></div><div class="toast" id="toast"></div>
 <script>
@@ -634,6 +644,7 @@ $('lapBtn').onclick = () => {
     total: Math.round(total)
   });
   lastLap = total;
+  $('exportLapPdfBtn').disabled = false;
   renderLaps();
 };
 $('resetBtn').onclick = () => {
@@ -649,6 +660,7 @@ $('resetBtn').onclick = () => {
   $('lapBtn').disabled = true;
   $('resetBtn').disabled = false;
   $('saveBtn').disabled = true;
+  $('exportLapPdfBtn').disabled = true;
   renderLaps();
 };
 async function toggleFullscreen() {
@@ -742,6 +754,286 @@ function escapeHtml(value) {
   })[character]);
 }
 
+
+function pdfCanvasText(ctx, value, x, y, maxWidth) {
+  let text = String(value ?? '');
+  if (maxWidth && ctx.measureText(text).width > maxWidth) {
+    while (text.length > 1 && ctx.measureText(text + '…').width > maxWidth) {
+      text = text.slice(0, -1);
+    }
+    text += '…';
+  }
+  ctx.fillText(text, x, y);
+}
+function pdfAscii(value) {
+  return new TextEncoder().encode(value);
+}
+function pdfJoinBytes(chunks) {
+  const size = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return result;
+}
+async function createLapPdfBlob(record) {
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (error) {}
+  }
+  const reportLaps = Array.isArray(record.laps) ? record.laps : [];
+  const rowsPerPage = 27;
+  const pageCount = Math.max(1, Math.ceil(reportLaps.length / rowsPerPage));
+  const imagePages = [];
+  const width = 1240;
+  const height = 1754;
+  const left = 96;
+  const right = width - 96;
+  const contentWidth = right - left;
+
+  const best = reportLaps.length ? Math.min(...reportLaps.map(lap => Number(lap.split) || 0)) : null;
+  const worst = reportLaps.length ? Math.max(...reportLaps.map(lap => Number(lap.split) || 0)) : null;
+
+  for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('PDF描画用のCanvasを作成できませんでした');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.textBaseline = 'alphabetic';
+
+    // Header and CHRONO identity.
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(left, 78, 8, 68);
+    ctx.fillStyle = '#111827';
+    ctx.font = '800 38px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+    ctx.fillText('CHRONO', left + 25, 116);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 17px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+    ctx.fillText('LAP TIME REPORT  /  計測レポート', left + 25, 146);
+
+    ctx.strokeStyle = '#dbe2ea';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(left, 178);
+    ctx.lineTo(right, 178);
+    ctx.stroke();
+
+    const firstLap = pageIndex * rowsPerPage;
+    const pageLaps = reportLaps.slice(firstLap, firstLap + rowsPerPage);
+    let tableTop = 0;
+
+    if (pageIndex === 0) {
+      ctx.fillStyle = '#111827';
+      ctx.font = '800 42px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+      pdfCanvasText(ctx, record.title || 'ストップウォッチ記録', left, 248, contentWidth);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 22px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+      pdfCanvasText(ctx, '記録日時：' + (record.date || '不明'), left, 294, contentWidth);
+
+      const cardY = 340;
+      const cardGap = 18;
+      const cardWidth = (contentWidth - cardGap * 3) / 4;
+      const summary = [
+        { label: '合計時間', value: fmt(record.duration, false) },
+        { label: 'ラップ数', value: reportLaps.length + ' 回' },
+        { label: '最速ラップ', value: best === null ? '—' : fmt(best, false) },
+        { label: '最長ラップ', value: worst === null ? '—' : fmt(worst, false) }
+      ];
+      summary.forEach((item, index) => {
+        const x = left + index * (cardWidth + cardGap);
+        ctx.fillStyle = '#f3f6fa';
+        ctx.fillRect(x, cardY, cardWidth, 112);
+        ctx.strokeStyle = '#e1e7ef';
+        ctx.strokeRect(x, cardY, cardWidth, 112);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 17px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+        ctx.fillText(item.label, x + 18, cardY + 34);
+        ctx.fillStyle = '#111827';
+        ctx.font = '800 25px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+        pdfCanvasText(ctx, item.value, x + 18, cardY + 78, cardWidth - 36);
+      });
+      tableTop = 510;
+    } else {
+      ctx.fillStyle = '#111827';
+      ctx.font = '800 31px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+      ctx.fillText('ラップ記録（続き）', left, 245);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 19px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+      pdfCanvasText(ctx, (record.title || 'ストップウォッチ記録') + '  /  ' + (record.date || ''), left, 286, contentWidth);
+      tableTop = 350;
+    }
+
+    // Lap table.
+    const headerHeight = 48;
+    const rowHeight = 36;
+    const numberX = left + 24;
+    const splitX = left + 390;
+    const totalX = right - 24;
+    ctx.fillStyle = '#172033';
+    ctx.fillRect(left, tableTop, contentWidth, headerHeight);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 18px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('番号', numberX, tableTop + 31);
+    ctx.fillText('ラップ時間（区間）', splitX, tableTop + 31);
+    ctx.textAlign = 'right';
+    ctx.fillText('合計時間', totalX, tableTop + 31);
+    ctx.textAlign = 'left';
+
+    if (pageLaps.length === 0) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(left, tableTop + headerHeight, contentWidth, 66);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 19px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+      ctx.fillText('この計測にはラップ記録がありません。', left + 24, tableTop + headerHeight + 41);
+    } else {
+      pageLaps.forEach((lap, index) => {
+        const absoluteIndex = firstLap + index;
+        const y = tableTop + headerHeight + index * rowHeight;
+        ctx.fillStyle = absoluteIndex % 2 === 0 ? '#ffffff' : '#f8fafc';
+        ctx.fillRect(left, y, contentWidth, rowHeight);
+        ctx.strokeStyle = '#e5eaf0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(left, y + rowHeight);
+        ctx.lineTo(right, y + rowHeight);
+        ctx.stroke();
+
+        const isBest = best !== null && Number(lap.split) === best;
+        const isWorst = worst !== null && Number(lap.split) === worst && worst !== best;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 17px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+        ctx.fillText(String(lap.n ?? absoluteIndex + 1), numberX, y + 24);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = isBest ? '#15803d' : (isWorst ? '#dc2626' : '#111827');
+        ctx.font = '700 19px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+        ctx.fillText(fmt(lap.split, false), splitX, y + 24);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 19px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+        ctx.fillText(fmt(lap.total, false), totalX, y + 24);
+        ctx.textAlign = 'left';
+      });
+    }
+
+    // Footer.
+    ctx.strokeStyle = '#dbe2ea';
+    ctx.beginPath();
+    ctx.moveTo(left, height - 104);
+    ctx.lineTo(right, height - 104);
+    ctx.stroke();
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 15px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
+    ctx.fillText('CHRONO  |  このPDFはブラウザ内で生成されました。', left, height - 68);
+    ctx.textAlign = 'right';
+    ctx.fillText('ページ ' + (pageIndex + 1) + ' / ' + pageCount, right, height - 68);
+    ctx.textAlign = 'left';
+
+    const jpegUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const base64 = jpegUrl.slice(jpegUrl.indexOf(',') + 1);
+    const binary = atob(base64);
+    const jpegBytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) jpegBytes[i] = binary.charCodeAt(i);
+    imagePages.push({ width, height, bytes: jpegBytes });
+  }
+
+  // Build a compact PDF 1.4 file with one high-resolution JPEG per A4 page.
+  const pageWidth = 595.28;
+  const pageHeight = 841.89;
+  const objectCount = 2 + pageCount * 3;
+  const offsets = new Array(objectCount + 1).fill(0);
+  const chunks = [];
+  let byteOffset = 0;
+  const append = bytes => {
+    chunks.push(bytes);
+    byteOffset += bytes.length;
+  };
+  const addObject = (id, bodyChunks) => {
+    offsets[id] = byteOffset;
+    append(pdfAscii(id + ' 0 obj\n'));
+    bodyChunks.forEach(append);
+    append(pdfAscii('\nendobj\n'));
+  };
+
+  append(pdfAscii('%PDF-1.4\n'));
+  addObject(1, [pdfAscii('<< /Type /Catalog /Pages 2 0 R >>')]);
+  const pageIds = imagePages.map((page, index) => 3 + index * 3);
+  addObject(2, [pdfAscii('<< /Type /Pages /Count ' + pageCount + ' /Kids [' +
+    pageIds.map(id => id + ' 0 R').join(' ') + '] >>')]);
+
+  imagePages.forEach((page, index) => {
+    const pageId = 3 + index * 3;
+    const contentId = pageId + 1;
+    const imageId = pageId + 2;
+    const content = pdfAscii('q\n' + pageWidth + ' 0 0 ' + pageHeight + ' 0 0 cm\n/Im0 Do\nQ');
+    addObject(pageId, [pdfAscii('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
+      pageWidth + ' ' + pageHeight + '] /Resources << /XObject << /Im0 ' +
+      imageId + ' 0 R >> >> /Contents ' + contentId + ' 0 R >>')]);
+    addObject(contentId, [
+      pdfAscii('<< /Length ' + content.length + ' >>\nstream\n'),
+      content,
+      pdfAscii('\nendstream')
+    ]);
+    addObject(imageId, [
+      pdfAscii('<< /Type /XObject /Subtype /Image /Width ' + page.width +
+        ' /Height ' + page.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 ' +
+        '/Filter /DCTDecode /Length ' + page.bytes.length + ' >>\nstream\n'),
+      page.bytes,
+      pdfAscii('\nendstream')
+    ]);
+  });
+
+  const xrefOffset = byteOffset;
+  let xref = 'xref\n0 ' + (objectCount + 1) + '\n0000000000 65535 f \n';
+  for (let id = 1; id <= objectCount; id++) {
+    xref += String(offsets[id]).padStart(10, '0') + ' 00000 n \n';
+  }
+  xref += 'trailer\n<< /Size ' + (objectCount + 1) +
+    ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF';
+  append(pdfAscii(xref));
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+async function downloadLapPdf(record) {
+  try {
+    if (!record || !Array.isArray(record.laps)) throw new Error('記録データがありません');
+    toast('PDFを作成しています…');
+    const blob = await createLapPdfBlob(record);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = record.timestamp ? new Date(record.timestamp) : new Date();
+    const datePart = Number.isNaN(stamp.getTime()) ? 'record' : stamp.toISOString().slice(0, 10);
+    link.href = url;
+    link.download = 'CHRONO_ラップ記録_' + datePart + '.pdf';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('PDFをダウンロードしました');
+  } catch (error) {
+    toast('PDFを作成できませんでした。もう一度お試しください');
+  }
+}
+$('exportLapPdfBtn').onclick = () => {
+  if (!laps.length) {
+    toast('先にラップを記録してください');
+    return;
+  }
+  const now = new Date();
+  downloadLapPdf({
+    id: 'current',
+    title: '計測 ' + now.toLocaleTimeString('ja-JP'),
+    date: now.toLocaleString('ja-JP'),
+    timestamp: now.toISOString(),
+    duration: Math.round(current()),
+    laps: laps.map(lap => ({ ...lap }))
+  });
+};
+
 $('saveBtn').onclick = () => {
   const now = new Date();
   const record = {
@@ -781,8 +1073,12 @@ function renderSaved() {
           '<div class="savedmeta"><span>合計時間：</span>' + fmt(record.duration, false) +
             '<span class="saved-meta-separator">／</span><span>ラップ数：</span>' + record.laps.length + '回</div>' +
         '</div>' +
-        '<button type="button" class="btn danger small" data-action="delete" data-id="' +
-          escapeHtml(record.id) + '">削除</button>' +
+        '<div class="saved-record-actions">' +
+          '<button type="button" class="btn pdf-export small" data-action="pdf" data-id="' +
+            escapeHtml(record.id) + '">PDFを保存</button>' +
+          '<button type="button" class="btn danger small" data-action="delete" data-id="' +
+            escapeHtml(record.id) + '">削除</button>' +
+        '</div>' +
       '</div>' +
       '<div class="saved-details">' +
         '<div class="saved-detail-title">ラップの詳細</div>' +
@@ -797,15 +1093,22 @@ function renderSaved() {
   }).join('') : '<div class="empty">保存データはまだありません</div>';
 }
 $('savedList').addEventListener('click', event => {
-  const button = event.target.closest('button[data-action="delete"]');
+  const button = event.target.closest('button[data-action]');
   if (!button) return;
   const id = button.dataset.id;
-  const records = getSaved().filter(record => record.id !== id);
-  if (!setSaved(records)) {
-    toast('削除できませんでした');
+  if (button.dataset.action === 'pdf') {
+    const record = getSaved().find(item => item.id === id);
+    if (record) downloadLapPdf(record);
     return;
   }
-  renderSaved();
+  if (button.dataset.action === 'delete') {
+    const records = getSaved().filter(record => record.id !== id);
+    if (!setSaved(records)) {
+      toast('削除できませんでした');
+      return;
+    }
+    renderSaved();
+  }
 });
 $('clearSaved').onclick = () => {
   if (!confirm('保存データをすべて削除しますか？')) return;
