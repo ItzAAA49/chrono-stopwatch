@@ -2296,11 +2296,16 @@ function applyFunSettings(){
   $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
   const mouse=funSettings.mouseSensitivity;
   document.body.classList.toggle('chrono-custom-cursor',mouse>0);
+  cursorResponse=.018+Math.pow(mouse/200,1.65)*.92;
   if(cursorAura){
-    cursorAura.style.transitionDuration=Math.max(0,100-mouse*.5)+'ms';
     cursorAura.classList.remove('cursor-circle','cursor-ring','cursor-crosshair','cursor-square');
     cursorAura.classList.add('cursor-'+funSettings.cursorStyle);
-    if(mouse===0)cursorAura.classList.remove('visible');
+    if(mouse===0){
+      cursorAura.classList.remove('visible');
+      if(cursorFrame)cancelAnimationFrame(cursorFrame);
+      cursorFrame=0;
+      cursorHasPosition=false;
+    }
   }
   $('timerView').style.setProperty('--chrono-pressure-scale',funSettings.timerPressure?'1.035':'1');
   syncTimerPressure();
@@ -2380,16 +2385,69 @@ $('funSettingsReset').onclick=()=>{
   $('funKeybindStatus').textContent='キーボード設定を初期値に戻しました。';
   toast('どうでもいい設定を初期化しました');
 };
+let cursorFrame=0;
+let cursorTargetX=0;
+let cursorTargetY=0;
+let cursorPositionX=0;
+let cursorPositionY=0;
+let cursorHasPosition=false;
+let cursorResponse=.12;
+function paintCustomCursor(){
+  cursorFrame=0;
+  if(!cursorAura||!cursorAura.classList.contains('visible')||!funSettings.mouseSensitivity)return;
+  const dx=cursorTargetX-cursorPositionX;
+  const dy=cursorTargetY-cursorPositionY;
+  if(Math.abs(dx)+Math.abs(dy)<.35){
+    cursorPositionX=cursorTargetX;
+    cursorPositionY=cursorTargetY;
+  }else{
+    cursorPositionX+=dx*cursorResponse;
+    cursorPositionY+=dy*cursorResponse;
+  }
+  cursorAura.style.transform='translate3d('+cursorPositionX+'px,'+cursorPositionY+'px,0)';
+  if(Math.abs(cursorTargetX-cursorPositionX)+Math.abs(cursorTargetY-cursorPositionY)>=.35){
+    cursorFrame=requestAnimationFrame(paintCustomCursor);
+  }
+}
+function setCustomCursorTarget(x,y,snap=false){
+  cursorTargetX=x;
+  cursorTargetY=y;
+  if(snap||!cursorHasPosition){
+    cursorPositionX=x;
+    cursorPositionY=y;
+    cursorHasPosition=true;
+    cursorAura.style.transform='translate3d('+x+'px,'+y+'px,0)';
+    if(cursorFrame)cancelAnimationFrame(cursorFrame);
+    cursorFrame=0;
+    return;
+  }
+  if(!cursorFrame)cursorFrame=requestAnimationFrame(paintCustomCursor);
+}
 cursorAura=document.createElement('div');
 cursorAura.id='chronoCursorAura';
 cursorAura.setAttribute('aria-hidden','true');
 document.body.appendChild(cursorAura);
 document.addEventListener('pointermove',event=>{
   if(event.pointerType==='touch'||!funSettings.mouseSensitivity)return;
-  cursorAura.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0)';
-  cursorAura.classList.add('visible');
+  if(!cursorAura.classList.contains('visible')){
+    setCustomCursorTarget(event.clientX,event.clientY,true);
+    cursorAura.classList.add('visible');
+    return;
+  }
+  setCustomCursorTarget(event.clientX,event.clientY);
 });
-document.addEventListener('pointerleave',()=>cursorAura.classList.remove('visible'));
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch'||!funSettings.mouseSensitivity)return;
+  // Keep hit-testing accurate when the user clicks while the visual cursor is catching up.
+  setCustomCursorTarget(event.clientX,event.clientY,true);
+  cursorAura.classList.add('visible');
+},true);
+document.addEventListener('pointerleave',()=>{
+  if(cursorFrame)cancelAnimationFrame(cursorFrame);
+  cursorFrame=0;
+  cursorHasPosition=false;
+  cursorAura.classList.remove('visible');
+});
 document.addEventListener('click',event=>{
   if(!funSettings.screenShake)return;
   if(event.target instanceof Element&&event.target.closest('.fun-settings-overlay,.theme-overlay'))return;
