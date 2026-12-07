@@ -2156,6 +2156,7 @@ document.addEventListener('pointermove',event=>{
 document.addEventListener('pointerleave',()=>cursorAura.classList.remove('visible'));
 document.addEventListener('click',event=>{
   if(!funSettings.screenShake)return;
+  if(event.target instanceof Element&&event.target.closest('.fun-settings-overlay,.theme-overlay'))return;
   const button=event.target instanceof Element?event.target.closest('button'):null;
   if(!button||button.disabled)return;
   const view=button.closest('#stopwatchView,#timerView');
