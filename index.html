@@ -2337,19 +2337,8 @@ function closeFunSettings(){
   if(overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
 }
 $('fpsModeStart').addEventListener('click',()=>{
-  if(typeof document.body.requestPointerLock!=='function'){
-    toast('このブラウザはFPS操作モードに対応していません。');
-    return;
-  }
-  try{
-    const request=document.body.requestPointerLock();
-    closeFunSettings();
-    if(request&&typeof request.catch==='function'){
-      request.catch(()=>toast('FPSモードを開始できませんでした。ブラウザの設定をご確認ください。'));
-    }
-  }catch(error){
-    toast('FPSモードを開始できませんでした。');
-  }
+  closeFunSettings();
+  setFpsMode(true);
 });
 $('settingsOpenBtn').onclick=openFunSettings;
 $('fullscreenSettingsBtn').onclick=openFunSettings;
@@ -2360,7 +2349,9 @@ document.addEventListener('fullscreenchange',()=>{
   if(document.fullscreenElement!==$('stopwatchView')&&overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
 });
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
+  if(event.key!=='Escape')return;
+  if($('funSettingsOverlay').classList.contains('open'))closeFunSettings();
+  else if(document.body.classList.contains('chrono-fps-mode'))setFpsMode(false);
 });
 $('funMouseSensitivity').addEventListener('input',event=>{funSettings.mouseSensitivity=clampInteger(event.target.value,0,200);applyFunSettings();saveFunSettings();});
 $('funCursorStyle').addEventListener('change',event=>{
