@@ -1298,6 +1298,7 @@ function setTimerLocked(locked) {
 }
 function finishTimer(showToast) {
   timerRunning=false;
+  syncTimerPressure();
   timerRemain=0;
   cancelAnimationFrame(timerFrame);
   $('timerStart').textContent='開始';
@@ -1356,6 +1357,7 @@ $('timerStart').onclick = () => {
   if(timerRunning) {
     timerRemain=Math.max(0,timerEnd-Date.now());
     timerRunning=false;
+    syncTimerPressure();
     cancelAnimationFrame(timerFrame);
     $('timerStart').textContent='再開';
     $('timerStatus').textContent='一時停止中';
@@ -1368,6 +1370,7 @@ $('timerStart').onclick = () => {
   if(timerRemain<=0){toast('時間を設定してください');return;}
   timerEnd=Date.now()+timerRemain;
   timerRunning=true;
+  syncTimerPressure();
   $('timerStart').textContent='一時停止';
   $('timerStatus').textContent='カウントダウン中';
   setTimerLocked(true);
@@ -1376,6 +1379,7 @@ $('timerStart').onclick = () => {
 };
 $('timerReset').onclick = () => {
   timerRunning=false;
+  syncTimerPressure();
   cancelAnimationFrame(timerFrame);
   normalizeTimerInputs();
   timerRemain=getTimerSet();
@@ -1403,6 +1407,7 @@ $('timerReset').onclick = () => {
 document.querySelectorAll('[data-min]').forEach(button=>{
   button.onclick=()=>{
     timerRunning=false;
+    syncTimerPressure();
     cancelAnimationFrame(timerFrame);
     $('hours').value='0';
     $('minutes').value=String(clampInteger(button.dataset.min,1,999));
@@ -2106,8 +2111,7 @@ function applyFunSettings(){
     cursorAura.style.transitionDuration=Math.max(25,370-mouse*1.65)+'ms';
     cursorAura.style.width=(14+mouse*.035)+'px';
     cursorAura.style.height=(14+mouse*.035)+'px';
-    cursorAura.style.opacity=mouse===0?'0':'.72';
-    cursorAura.classList.toggle('enabled',mouse>0);
+    if(mouse===0)cursorAura.classList.remove('visible');
   }
   $('timerView').style.setProperty('--chrono-pressure-scale',(1+funSettings.timerPressure/100*.035).toFixed(3));
   syncTimerPressure();
