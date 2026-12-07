@@ -1981,7 +1981,7 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('keydown',event=>{
   if(event.defaultPrevented || event.repeat || event.isComposing ||
      event.ctrlKey || event.altKey || event.metaKey) return;
-  if($('themeOverlay').classList.contains('open')) return;
+  if($('themeOverlay').classList.contains('open') || $('funSettingsOverlay').classList.contains('open')) return;
 
   const target=event.target;
   if(target instanceof Element &&
