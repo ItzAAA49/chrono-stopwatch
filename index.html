@@ -2192,8 +2192,9 @@ function readFunSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem(FUN_SETTINGS_KEY)||'{}');
     const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
+    const hasCurrentCursorSettings=Number(saved.cursorVersion)>=8;
     return {
-      cursorStyle:['arrow','circle','ring','square','crosshair'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
+      cursorStyle:hasCurrentCursorSettings&&['arrow','circle','ring','square','crosshair'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
       mouseSize:Number.isFinite(Number(saved.mouseSize))&&saved.mouseSize!==undefined
         ?Math.max(0,Math.min(100,Number(saved.mouseSize))):FUN_SETTINGS_DEFAULTS.mouseSize,
       screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
