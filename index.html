@@ -497,6 +497,19 @@ body.chrono-custom-cursor,body.chrono-custom-cursor *{cursor:none!important}
 @media(prefers-reduced-motion:reduce){.chrono-shake,.chrono-lap-celebrate .fullscreen-stopwatch-panel,#timerView.chrono-pressure-enabled .timerdisplay{animation:none!important}}
 @media(max-width:700px){.fun-settings-modal{width:calc(100vw - 18px);max-height:calc(100dvh - 18px)}.fun-settings-header{padding:16px 15px 12px}.fun-settings-content{padding:2px 15px}.fun-settings-footer{padding:11px 14px}.fun-settings-footer>span{max-width:55%}}
 /* Final custom cursor paint: above all app dialogs */
+
+.fun-cursor-style-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.fun-cursor-style-row>label{font-size:12px;font-weight:750;color:var(--text)}
+.fun-cursor-select{min-width:132px;padding:8px 30px 8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-alt);color:var(--text);font:inherit;font-size:12px;font-weight:700;accent-color:var(--accent)}
+.fun-cursor-theme-note{margin-top:7px!important;font-size:11px!important;color:var(--accent)!important}
+body #chronoCursorAura.cursor-circle{border:2px solid var(--panel)!important;border-radius:50%!important;background:var(--accent)!important;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 58%,transparent),0 0 2px #0008!important}
+body #chronoCursorAura.cursor-ring{border:2px solid var(--accent)!important;border-radius:50%!important;background:transparent!important;box-shadow:0 0 0 1px var(--panel),0 0 12px color-mix(in srgb,var(--accent) 58%,transparent)!important}
+body #chronoCursorAura.cursor-square{border:2px solid var(--panel)!important;border-radius:3px!important;background:var(--accent)!important;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 58%,transparent)!important}
+body #chronoCursorAura.cursor-crosshair{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+body #chronoCursorAura.cursor-crosshair:before,body #chronoCursorAura.cursor-crosshair:after{content:"";position:absolute;left:50%;top:50%;display:block;background:var(--accent);box-shadow:0 0 5px color-mix(in srgb,var(--accent) 72%,transparent);transform:translate(-50%,-50%)}
+body #chronoCursorAura.cursor-crosshair:before{width:18px;height:2px}
+body #chronoCursorAura.cursor-crosshair:after{width:2px;height:18px}
+
 body #chronoCursorAura,body.chrono-custom-cursor #chronoCursorAura{
   z-index:10050!important;width:14px!important;height:14px!important;
   border:2px solid var(--panel)!important;border-radius:50%!important;
@@ -618,9 +631,11 @@ body.chrono-custom-cursor #chronoCursorAura.visible{opacity:1!important}
     </div>
     <div class="fun-settings-content">
       <div class="fun-setting">
-        <div class="fun-setting-top"><label for="funMouseSensitivity">マウス感度</label><output id="funMouseSensitivityValue">100%</output></div>
-        <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="100">
-        <p>ページ内では通常の矢印を隠し、丸いカーソルだけを表示します。感度で丸の追従速度を調整できます。0%では通常カーソルに戻ります。</p>
+        <div class="fun-setting-top"><label for="funMouseSensitivity">マウス感度</label><output id="funMouseSensitivityValue">50%</output></div>
+        <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="50">
+        <p>ページ内では通常の矢印を隠し、選んだ形のカーソルだけを表示します。感度で追従速度を調整できます。0%では通常カーソルに戻ります。</p>
+        <div class="fun-cursor-style-row"><label for="funCursorStyle">カーソルデザイン</label><select id="funCursorStyle" class="fun-cursor-select"><option value="circle">丸</option><option value="ring">リング</option><option value="crosshair">十字</option><option value="square">スクエア</option></select></div>
+        <p class="fun-cursor-theme-note">カーソルの色は現在のテーマのメインカラーに自動で合います。</p>
       </div>
       <div class="fun-setting fun-setting-toggle-row">
         <div><label for="funScreenShake">画面の揺れ</label><p>ボタンを押すたび、時空が少しだけ動揺します。</p></div>
@@ -2144,7 +2159,7 @@ $('themeBackgroundRemove').onclick=()=>{
 
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
 const KEYBOARD_SHORTCUTS_KEY='chronoKeyboardShortcuts_v1';
-const FUN_SETTINGS_DEFAULTS={mouseSensitivity:100,screenShake:true,timerPressure:true,lapCelebration:true};
+const FUN_SETTINGS_DEFAULTS={mouseSensitivity:50,cursorStyle:'circle',screenShake:true,timerPressure:true,lapCelebration:true};
 const KEYBOARD_SHORTCUTS_DEFAULTS={toggle:'Space',lap:'KeyL'};
 let keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
 let pendingKeyBinding=null;
@@ -2156,6 +2171,7 @@ function readFunSettings(){
     const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
     return {
       mouseSensitivity:clampInteger(saved.mouseSensitivity??FUN_SETTINGS_DEFAULTS.mouseSensitivity,0,200),
+      cursorStyle:['circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
       screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
       timerPressure:asEnabled(saved.timerPressure,FUN_SETTINGS_DEFAULTS.timerPressure),
       lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
@@ -2230,6 +2246,7 @@ function syncTimerPressure(){
 }
 function applyFunSettings(){
   $('funMouseSensitivity').value=String(funSettings.mouseSensitivity);
+  $('funCursorStyle').value=funSettings.cursorStyle;
   $('funScreenShake').checked=funSettings.screenShake;
   $('funTimerPressure').checked=funSettings.timerPressure;
   $('funLapCelebration').checked=funSettings.lapCelebration;
@@ -2238,8 +2255,8 @@ function applyFunSettings(){
   document.body.classList.toggle('chrono-custom-cursor',mouse>0);
   if(cursorAura){
     cursorAura.style.transitionDuration=Math.max(0,100-mouse*.5)+'ms';
-    cursorAura.style.width='14px';
-    cursorAura.style.height='14px';
+    cursorAura.classList.remove('cursor-circle','cursor-ring','cursor-crosshair','cursor-square');
+    cursorAura.classList.add('cursor-'+funSettings.cursorStyle);
     if(mouse===0)cursorAura.classList.remove('visible');
   }
   $('timerView').style.setProperty('--chrono-pressure-scale',funSettings.timerPressure?'1.035':'1');
@@ -2275,6 +2292,12 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
 });
 $('funMouseSensitivity').addEventListener('input',event=>{funSettings.mouseSensitivity=clampInteger(event.target.value,0,200);applyFunSettings();saveFunSettings();});
+$('funCursorStyle').addEventListener('change',event=>{
+  const style=event.target.value;
+  funSettings.cursorStyle=['circle','ring','crosshair','square'].includes(style)?style:'circle';
+  applyFunSettings();
+  saveFunSettings();
+});
 $('funScreenShake').addEventListener('change',event=>{funSettings.screenShake=!!event.target.checked;applyFunSettings();saveFunSettings();});
 $('funTimerPressure').addEventListener('change',event=>{funSettings.timerPressure=!!event.target.checked;applyFunSettings();saveFunSettings();});
 $('funLapCelebration').addEventListener('change',event=>{funSettings.lapCelebration=!!event.target.checked;saveFunSettings();});
