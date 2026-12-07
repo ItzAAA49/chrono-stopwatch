@@ -681,11 +681,11 @@ body.chrono-global-cursor,body.chrono-global-cursor *{cursor:var(--chrono-global
     </div>
     <div class="fun-settings-content">
       <div class="fun-setting fun-setting-toggle-row">
-        <div><label for="fpsModeToggle">FPSモード</label><p>OFFならPC標準カーソルのまま。ONにしても「クラシック」なら通常どおり使えます。</p></div>
-        <label class="fun-switch"><input id="fpsModeToggle" type="checkbox"><span></span></label>
+        <div><label for="fpsModeToggle">FPSモード</label><p>初期状態はONです。「クラシック」ならPC標準カーソルのまま使えます。OFFにするとFPSモードを無効にします。</p></div>
+        <label class="fun-switch"><input id="fpsModeToggle" type="checkbox" checked><span></span></label>
       </div>
       <div class="fun-setting">
-        <div class="fun-setting-top"><label for="funCursorStyle">FPSモードのカーソルデザイン</label><output id="fpsCursorState">OFF</output></div>
+        <div class="fun-setting-top"><label for="funCursorStyle">FPSモードのカーソルデザイン</label><output id="fpsCursorState">ON</output></div>
         <div class="fun-cursor-style-row"><label>デザインを選択</label><select id="funCursorStyle" class="fun-cursor-select"><option value="classic">クラシック（PC標準）</option><option value="crosshair">FPS照準</option><option value="circle">丸</option><option value="ring">リング</option><option value="square">スクエア</option></select></div>
         <p>FPSモードをONにしたときだけ適用します。初期デザインはPC標準の矢印カーソルです。照準などに変更した場合だけ見た目が変わります。</p>
         <p class="fun-cursor-theme-note">カスタムデザインの色は現在のテーマのメインカラーに自動で合います。</p>
@@ -2213,7 +2213,7 @@ $('themeBackgroundRemove').onclick=()=>{
 
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
 const KEYBOARD_SHORTCUTS_KEY='chronoKeyboardShortcuts_v1';
-const FUN_SETTINGS_DEFAULTS={fpsMode:false,cursorStyle:'classic',screenShake:true,timerPressure:true,lapCelebration:true};
+const FUN_SETTINGS_DEFAULTS={fpsMode:true,cursorStyle:'classic',screenShake:true,timerPressure:true,lapCelebration:true};
 const KEYBOARD_SHORTCUTS_DEFAULTS={toggle:'Space',lap:'KeyL'};
 let keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
 let pendingKeyBinding=null;
@@ -2223,8 +2223,8 @@ function readFunSettings(){
     const saved=JSON.parse(localStorage.getItem(FUN_SETTINGS_KEY)||'{}');
     const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
     return {
-      fpsMode:saved.cursorVersion===3&&saved.fpsMode===true,
-      cursorStyle:saved.cursorVersion===3&&['classic','circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
+      fpsMode:saved.cursorVersion===4&&typeof saved.fpsMode==='boolean'?saved.fpsMode:true,
+      cursorStyle:['classic','circle','ring','crosshair','square'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
       screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
       timerPressure:asEnabled(saved.timerPressure,FUN_SETTINGS_DEFAULTS.timerPressure),
       lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
@@ -2291,7 +2291,7 @@ function cancelKeyCapture(){
   renderKeyboardShortcuts();
 }
 function saveFunSettings(){
-  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:3}));}catch(error){toast('設定を保存できませんでした');}
+  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:4}));}catch(error){toast('設定を保存できませんでした');}
 }
 function syncTimerPressure(){
   const enabled=!!(timerRunning&&funSettings.timerPressure);
