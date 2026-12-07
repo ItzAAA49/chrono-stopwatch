@@ -1902,6 +1902,34 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && $('themeOverlay').classList.contains('open'))closeThemePicker();
 });
 
+// Keyboard shortcuts: Space toggles the active clock; L records a stopwatch lap.
+document.addEventListener('keydown',event=>{
+  if(event.defaultPrevented || event.repeat || event.isComposing ||
+     event.ctrlKey || event.altKey || event.metaKey) return;
+  if($('themeOverlay').classList.contains('open')) return;
+
+  const target=event.target;
+  if(target instanceof Element &&
+     (target.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""],[role="textbox"]') ||
+      target.isContentEditable)) return;
+
+  if(event.code==='Space' || event.key===' ') {
+    event.preventDefault();
+    if(!$('stopwatchView').classList.contains('hidden')) {
+      $('startBtn').click();
+    } else if(!$('timerView').classList.contains('hidden')) {
+      $('timerStart').click();
+    }
+    return;
+  }
+
+  if((event.code==='KeyL' || String(event.key).toLowerCase()==='l') &&
+     !$('stopwatchView').classList.contains('hidden') && running) {
+    event.preventDefault();
+    $('lapBtn').click();
+  }
+});
+
 const THEME_BACKGROUND_KEY='chronoThemeBackground_v1';
 function getBackgroundSettings() {
   try {
