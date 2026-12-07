@@ -451,10 +451,9 @@ body>.wrap { position:relative; z-index:1; }
 .fun-fps-controls .btn{white-space:nowrap}
 #fpsModeStatus{color:var(--muted);font-size:11px;line-height:1.6}
 body.chrono-custom-cursor,body.chrono-custom-cursor *{cursor:none!important}
-body.chrono-fps-mode,body.chrono-fps-mode *{cursor:none!important}
-body.chrono-fps-mode #chronoCursorAura{width:26px!important;height:26px!important;border:0!important;border-radius:0!important;background:radial-gradient(circle,var(--accent) 0 1.5px,transparent 2px)!important;box-shadow:none!important}
-body.chrono-fps-mode #chronoCursorAura.cursor-crosshair:before{width:20px!important;height:2px!important}
-body.chrono-fps-mode #chronoCursorAura.cursor-crosshair:after{width:2px!important;height:20px!important}
+body.chrono-fps-mode{cursor:var(--chrono-fps-cursor,crosshair)!important}
+body.chrono-fps-mode *{cursor:inherit!important}
+body.chrono-fps-mode #chronoCursorAura{opacity:0!important;visibility:hidden!important}
 #chronoCursorAura{z-index:10050;width:14px;height:14px;border:2px solid var(--panel);border-radius:50%;background:var(--accent);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 58%,transparent),0 0 2px #0008;opacity:0}
 #chronoCursorAura.visible{opacity:1}
 
@@ -683,7 +682,7 @@ body #chronoCursorAura.cursor-crosshair:after{
       <div class="fun-setting">
         <div class="fun-setting-top"><label for="funMouseSensitivity">マウス感度</label><output id="funMouseSensitivityValue">50%</output></div>
         <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="50">
-        <p>FPSモードでは通常の矢印カーソルを隠し、マウスの移動量で照準を直接動かします。感度100%が等倍、200%で2倍です。照準位置をクリックすると、その場所のボタンなどを操作できます。</p>
+        <p>この感度は通常時のカスタムカーソルの追従速度です。FPSモードではカーソル自体が照準画像に変わり、移動速度はOS側のマウス設定に従います。</p>
         <div class="fun-fps-controls"><button class="btn" id="fpsModeStart" type="button">FPSモードを開始</button><span id="fpsModeStatus">開始後はEscキーでいつでも終了できます。</span></div>
         <div class="fun-cursor-style-row"><label for="funCursorStyle">通常時のカーソルデザイン</label><select id="funCursorStyle" class="fun-cursor-select"><option value="circle">丸</option><option value="ring">リング</option><option value="crosshair">十字</option><option value="square">スクエア</option></select></div>
         <p class="fun-cursor-theme-note">照準の色は現在のテーマのメインカラーに自動で合います。</p>
@@ -2303,11 +2302,12 @@ function applyFunSettings(){
   $('funLapCelebration').checked=funSettings.lapCelebration;
   $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
   const mouse=funSettings.mouseSensitivity;
-  document.body.classList.toggle('chrono-custom-cursor',mouse>0);
+  const fpsActive=document.body.classList.contains('chrono-fps-mode');
+  document.body.classList.toggle('chrono-custom-cursor',mouse>0&&!fpsActive);
   cursorResponse=.018+Math.pow(mouse/200,1.65)*.92;
   if(cursorAura){
     cursorAura.classList.remove('cursor-circle','cursor-ring','cursor-crosshair','cursor-square');
-    cursorAura.classList.add(document.pointerLockElement===document.body?'cursor-crosshair':'cursor-'+funSettings.cursorStyle);
+    cursorAura.classList.add('cursor-'+funSettings.cursorStyle);
     if(mouse===0){
       cursorAura.classList.remove('visible');
       if(cursorFrame)cancelAnimationFrame(cursorFrame);
