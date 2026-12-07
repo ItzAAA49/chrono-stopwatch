@@ -33,7 +33,7 @@ body{background:#f4f6f8;color:var(--text)}
 .laprow{padding:13px 12px;border-bottom:1px solid #e8ebef;color:#303946}
 .lapnum{font-size:14px;color:#66717f}.lapval{text-align:center;font-size:15px;font-weight:650}.lapval.best{color:#15803d}.lapval.worst{color:#dc2626}
 .empty{padding:22px 10px;color:#7a8491}
-#timerView .panel,#savedView .panel{background:#fff}.timerdisplay{color:#2563eb}
+#timerView .panel{background:var(--panel);border-color:var(--line)}#savedView .panel{background:#fff}.timerdisplay{color:#2563eb}
 .timerinputs input{background:#fff;color:#20252d;border-color:#d4dae2}
 .metric{background:#f7f8fa;border-color:#e3e7ec}.saved{border-color:#e5e8ed}
 .toast{background:#202b3b;color:white;border-color:#3b4a60}
@@ -462,6 +462,8 @@ body>.wrap { position:relative; z-index:1; }
     <button class="fullscreen-exit" id="exitFullscreenBtn" type="button">全画面を終了</button>
   </div>
 </div>
+
+<section class="panel fullscreen-stopwatch-panel"><div class="eyebrow">STOPWATCH / 01</div><div class="clock" id="swClock">00:00:00<span class="ms">.00</span></div><div class="status" id="swStatus">READY — 計測待機中</div><div class="buttons"><button class="btn primary" id="startBtn">スタート</button><button class="btn lap" id="lapBtn" disabled>ラップ</button><button class="btn" id="resetBtn">クリア</button><button class="btn" id="fullScreenBtn" type="button">全画面</button></div><div class="metrics"><div class="metric"><small>ラップ数</small><strong id="lapCount">0</strong></div><div class="metric"><small>最速ラップ</small><strong id="bestLap">--:--.--</strong></div></div><div class="buttons" style="margin-top:18px"><button class="btn" id="saveBtn" disabled>記録を保存</button><button class="btn pdf-export" id="exportLapPdfBtn" disabled>ラップをPDF保存</button></div><div class="notice">ラップごとの区間タイム・累計タイムもまとめて保存・PDF出力できます</div></section><section class="panel fullscreen-laps-panel"><div class="sectionhead"><h2>ラップ記録</h2><span class="count" id="lapHeaderCount">0 LAP</span></div><div id="laps" class="laps"><div class="empty">スタートしてラップを記録しよう</div></div></section></main>
 <div class="theme-overlay" id="themeOverlay" aria-hidden="true">
   <section class="theme-modal" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
     <div class="theme-titlebar">
@@ -543,9 +545,7 @@ body>.wrap { position:relative; z-index:1; }
       <div class="theme-note">配色はこのブラウザに保存されます。共有リンクを開くと同じ10色を読み込めます。</div>
     </div>
   </section>
-</div>
-<section class="panel fullscreen-stopwatch-panel"><div class="eyebrow">STOPWATCH / 01</div><div class="clock" id="swClock">00:00:00<span class="ms">.00</span></div><div class="status" id="swStatus">READY — 計測待機中</div><div class="buttons"><button class="btn primary" id="startBtn">スタート</button><button class="btn lap" id="lapBtn" disabled>ラップ</button><button class="btn" id="resetBtn">クリア</button><button class="btn" id="fullScreenBtn" type="button">全画面</button></div><div class="metrics"><div class="metric"><small>ラップ数</small><strong id="lapCount">0</strong></div><div class="metric"><small>最速ラップ</small><strong id="bestLap">--:--.--</strong></div></div><div class="buttons" style="margin-top:18px"><button class="btn" id="saveBtn" disabled>記録を保存</button><button class="btn pdf-export" id="exportLapPdfBtn" disabled>ラップをPDF保存</button></div><div class="notice">ラップごとの区間タイム・累計タイムもまとめて保存・PDF出力できます</div></section><section class="panel fullscreen-laps-panel"><div class="sectionhead"><h2>ラップ記録</h2><span class="count" id="lapHeaderCount">0 LAP</span></div><div id="laps" class="laps"><div class="empty">スタートしてラップを記録しよう</div></div></section></main>
-<main id="timerView" class="grid hidden"><section class="panel"><div class="eyebrow">COUNTDOWN / 02</div><div class="timerdisplay" id="timerClock">00:05:00</div><div class="timerinputs"><div><label>時間</label><input id="hours" type="number" min="0" max="99" value="0"></div><span class="colon">:</span><div><label>分</label><input id="minutes" type="number" min="0" max="59" value="5"></div><span class="colon">:</span><div><label>秒</label><input id="seconds" type="number" min="0" max="59" value="0"></div></div><div class="buttons"><button class="btn" id="timerReset">設定に戻す</button><button class="btn primary" id="timerStart">開始</button></div><div class="status" id="timerStatus" style="margin-top:18px">時間を設定して開始</div><div class="notice">終了時に画面上で通知します</div></section><section class="panel"><div class="eyebrow">QUICK SET / SHORTCUT</div><h2>クイックタイマー</h2><div class="buttons" style="margin-top:22px"><button class="btn" data-min="1">1分</button><button class="btn" data-min="3">3分</button><button class="btn" data-min="5">5分</button><button class="btn" data-min="10">10分</button><button class="btn" data-min="15">15分</button><button class="btn" data-min="30">30分</button></div><div class="notice">ボタンで時間をセット</div></section></main>
+</div><main id="timerView" class="grid hidden"><section class="panel"><div class="eyebrow">COUNTDOWN / 02</div><div class="timerdisplay" id="timerClock">00:05:00</div><div class="timerinputs"><div><label>時間</label><input id="hours" type="number" min="0" max="99" value="0"></div><span class="colon">:</span><div><label>分</label><input id="minutes" type="number" min="0" max="59" value="5"></div><span class="colon">:</span><div><label>秒</label><input id="seconds" type="number" min="0" max="59" value="0"></div></div><div class="buttons"><button class="btn" id="timerReset">設定に戻す</button><button class="btn primary" id="timerStart">開始</button></div><div class="status" id="timerStatus" style="margin-top:18px">時間を設定して開始</div><div class="notice">終了時に画面上で通知します</div></section><section class="panel"><div class="eyebrow">QUICK SET / SHORTCUT</div><h2>クイックタイマー</h2><div class="buttons" style="margin-top:22px"><button class="btn" data-min="1">1分</button><button class="btn" data-min="3">3分</button><button class="btn" data-min="5">5分</button><button class="btn" data-min="10">10分</button><button class="btn" data-min="15">15分</button><button class="btn" data-min="30">30分</button></div><div class="notice">ボタンで時間をセット</div></section></main>
 <main id="savedView" class="grid hidden"><section class="panel"><div class="sectionhead"><h2>保存した計測</h2><button class="btn danger small" id="clearSaved">すべて削除</button></div><div id="savedList"><div class="empty">保存データはまだありません</div></div></section><section class="panel"><div class="eyebrow">端末内アーカイブ</div><h2>端末内保存について</h2><p style="color:var(--muted);line-height:1.8;font-size:14px">記録はこのブラウザの端末内だけに保存されます。サーバーへ送信・同期しないため、他端末に保存データが共有されることはありません。ブラウザのデータ削除やシークレットモードでは消えることがあります。</p><button class="btn" id="exportBtn">JSONで書き出す</button><div class="notice">バックアップ用のファイルを保存できます</div></section></main></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -1410,15 +1410,18 @@ function themeColorsToVars(colors) {
   root.setProperty('--muted',colors.sub);
   root.setProperty('--accent',colors.main);
   root.setProperty('--accent2',colors.caret);
-  // The timer card is explicitly white in the current layout, so evaluate digits against #fff.
-  // Keep the theme accent if it is readable; change only the timer digits when it is not.
-  const timerDisplayBackground='#ffffff';
+  // Evaluate timer digits against the timer panel's active theme color.
+  const timerDisplayBackground=colors.subAlt;
+  const timerDisplayCandidates=[colors.main,colors.caret,colors.text,colors.sub];
   let timerDisplayColor=colors.main;
-  if(themeContrastRatio(colors.main,timerDisplayBackground)<3) {
-    const themedText=colors.text;
-    timerDisplayColor=themeContrastRatio(themedText,timerDisplayBackground)>=3
-      ? themedText
-      : '#172033';
+  if(themeContrastRatio(timerDisplayColor,timerDisplayBackground)<3) {
+    timerDisplayColor=timerDisplayCandidates.reduce((best,color)=>
+      themeContrastRatio(color,timerDisplayBackground)>themeContrastRatio(best,timerDisplayBackground)?color:best,
+      timerDisplayCandidates[0]);
+    if(themeContrastRatio(timerDisplayColor,timerDisplayBackground)<3) {
+      timerDisplayColor=themeContrastRatio('#ffffff',timerDisplayBackground)>=themeContrastRatio('#111827',timerDisplayBackground)
+        ? '#ffffff' : '#111827';
+    }
   }
   root.setProperty('--timer-display-color',timerDisplayColor);
   root.setProperty('--soft','color-mix(in srgb, '+colors.main+' 15%, '+colors.subAlt+')');
@@ -1560,7 +1563,17 @@ function switchThemeMode(mode) {
   $('themeCustomPane').classList.toggle('hidden',mode!=='custom');
   if(mode==='custom') {renderCustomThemeList();updateThemeEditor();}
 }
+function positionThemeOverlay() {
+  const overlay=$('themeOverlay');
+  const stopwatch=$('stopwatchView');
+  if(document.fullscreenElement===stopwatch) {
+    if(overlay.parentElement!==stopwatch) stopwatch.appendChild(overlay);
+  } else if(overlay.parentElement!==stopwatch.parentElement || overlay.previousElementSibling!==stopwatch) {
+    stopwatch.after(overlay);
+  }
+}
 function openThemePicker() {
+  positionThemeOverlay();
   $('themeOverlay').classList.add('open');
   $('themeOverlay').setAttribute('aria-hidden','false');
   $('themeSearch').value='';
@@ -1573,7 +1586,15 @@ function closeThemePicker() {
   clearThemePreview(true);
   $('themeOverlay').classList.remove('open');
   $('themeOverlay').setAttribute('aria-hidden','true');
+  if(document.fullscreenElement!==$('stopwatchView') && $('themeOverlay').parentElement===$('stopwatchView')) {
+    $('stopwatchView').after($('themeOverlay'));
+  }
 }
+document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement!==$('stopwatchView') && $('themeOverlay').parentElement===$('stopwatchView')) {
+    $('stopwatchView').after($('themeOverlay'));
+  }
+});
 $('themeOpenBtn').onclick=openThemePicker;
 $('fullscreenThemeBtn').onclick=openThemePicker;
 $('themeCloseBtn').onclick=closeThemePicker;
