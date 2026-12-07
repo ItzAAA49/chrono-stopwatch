@@ -778,22 +778,83 @@ function pdfJoinBytes(chunks) {
   }
   return result;
 }
+function canvasToJpegBytes(canvas, quality) {
+  return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          reject(new Error('JPEG画像を生成できませんでした'));
+          return;
+        }
+        blob.arrayBuffer().then(
+          buffer => resolve(new Uint8Array(buffer)),
+          reject
+        );
+      }, 'image/jpeg', quality);
+      return;
+    }
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      resolve(bytes);
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
 async function createLapPdfBlob(record) {
   if (document.fonts && document.fonts.ready) {
     try { await document.fonts.ready; } catch (error) {}
   }
-  const reportLaps = Array.isArray(record.laps) ? record.laps : [];
+
+  const reportLaps = Array.isArray(record.laps)
+    ? record.laps.filter(lap => lap && typeof lap === 'object')
+    : [];
   const rowsPerPage = 27;
   const pageCount = Math.max(1, Math.ceil(reportLaps.length / rowsPerPage));
-  const imagePages = [];
   const width = 1240;
   const height = 1754;
   const left = 96;
   const right = width - 96;
   const contentWidth = right - left;
 
-  const best = reportLaps.length ? Math.min(...reportLaps.map(lap => Number(lap.split) || 0)) : null;
-  const worst = reportLaps.length ? Math.max(...reportLaps.map(lap => Number(lap.split) || 0)) : null;
+  let best = null;
+  let worst = null;
+  for (const lap of reportLaps) {
+    const split = Number(lap.split);
+    if (!Number.isFinite(split) || split < 0) continue;
+    best = best === null ? split : Math.min(best, split);
+    worst = worst === null ? split : Math.max(worst, split);
+  }
+
+  // Build PDF objects as each page is rendered to avoid keeping a second
+  // full copy of every rendered page in memory.
+  const pageWidth = 595.28;
+  const pageHeight = 841.89;
+  const objectCount = 2 + pageCount * 3;
+  const offsets = new Array(objectCount + 1).fill(0);
+  const chunks = [];
+  let byteOffset = 0;
+  const append = bytes => {
+    chunks.push(bytes);
+    byteOffset += bytes.length;
+  };
+  const addObject = (id, bodyChunks) => {
+    offsets[id] = byteOffset;
+    append(pdfAscii(id + ' 0 obj\n'));
+    bodyChunks.forEach(append);
+    append(pdfAscii('\nendobj\n'));
+  };
+
+  append(pdfAscii('%PDF-1.4\n'));
+  addObject(1, [pdfAscii('<< /Type /Catalog /Pages 2 0 R >>')]);
+  const pageIds = Array.from({ length: pageCount }, (_, index) => 3 + index * 3);
+  addObject(2, [pdfAscii('<< /Type /Pages /Count ' + pageCount + ' /Kids [' +
+    pageIds.map(id => id + ' 0 R').join(' ') + '] >>')]);
 
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
     const canvas = document.createElement('canvas');
@@ -895,6 +956,9 @@ async function createLapPdfBlob(record) {
       pageLaps.forEach((lap, index) => {
         const absoluteIndex = firstLap + index;
         const y = tableTop + headerHeight + index * rowHeight;
+        const split = Number(lap.split);
+        const isBest = best !== null && split === best;
+        const isWorst = worst !== null && split === worst && worst !== best;
         ctx.fillStyle = absoluteIndex % 2 === 0 ? '#ffffff' : '#f8fafc';
         ctx.fillRect(left, y, contentWidth, rowHeight);
         ctx.strokeStyle = '#e5eaf0';
@@ -904,8 +968,6 @@ async function createLapPdfBlob(record) {
         ctx.lineTo(right, y + rowHeight);
         ctx.stroke();
 
-        const isBest = best !== null && Number(lap.split) === best;
-        const isWorst = worst !== null && Number(lap.split) === worst && worst !== best;
         ctx.fillStyle = '#64748b';
         ctx.font = '500 17px "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif';
         ctx.fillText(String(lap.n ?? absoluteIndex + 1), numberX, y + 24);
@@ -934,40 +996,11 @@ async function createLapPdfBlob(record) {
     ctx.fillText('ページ ' + (pageIndex + 1) + ' / ' + pageCount, right, height - 68);
     ctx.textAlign = 'left';
 
-    const jpegUrl = canvas.toDataURL('image/jpeg', 0.94);
-    const base64 = jpegUrl.slice(jpegUrl.indexOf(',') + 1);
-    const binary = atob(base64);
-    const jpegBytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) jpegBytes[i] = binary.charCodeAt(i);
-    imagePages.push({ width, height, bytes: jpegBytes });
-  }
+    const jpegBytes = await canvasToJpegBytes(canvas, 0.94);
+    canvas.width = 1;
+    canvas.height = 1;
 
-  // Build a compact PDF 1.4 file with one high-resolution JPEG per A4 page.
-  const pageWidth = 595.28;
-  const pageHeight = 841.89;
-  const objectCount = 2 + pageCount * 3;
-  const offsets = new Array(objectCount + 1).fill(0);
-  const chunks = [];
-  let byteOffset = 0;
-  const append = bytes => {
-    chunks.push(bytes);
-    byteOffset += bytes.length;
-  };
-  const addObject = (id, bodyChunks) => {
-    offsets[id] = byteOffset;
-    append(pdfAscii(id + ' 0 obj\n'));
-    bodyChunks.forEach(append);
-    append(pdfAscii('\nendobj\n'));
-  };
-
-  append(pdfAscii('%PDF-1.4\n'));
-  addObject(1, [pdfAscii('<< /Type /Catalog /Pages 2 0 R >>')]);
-  const pageIds = imagePages.map((page, index) => 3 + index * 3);
-  addObject(2, [pdfAscii('<< /Type /Pages /Count ' + pageCount + ' /Kids [' +
-    pageIds.map(id => id + ' 0 R').join(' ') + '] >>')]);
-
-  imagePages.forEach((page, index) => {
-    const pageId = 3 + index * 3;
+    const pageId = 3 + pageIndex * 3;
     const contentId = pageId + 1;
     const imageId = pageId + 2;
     const content = pdfAscii('q\n' + pageWidth + ' 0 0 ' + pageHeight + ' 0 0 cm\n/Im0 Do\nQ');
@@ -980,13 +1013,13 @@ async function createLapPdfBlob(record) {
       pdfAscii('\nendstream')
     ]);
     addObject(imageId, [
-      pdfAscii('<< /Type /XObject /Subtype /Image /Width ' + page.width +
-        ' /Height ' + page.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 ' +
-        '/Filter /DCTDecode /Length ' + page.bytes.length + ' >>\nstream\n'),
-      page.bytes,
+      pdfAscii('<< /Type /XObject /Subtype /Image /Width ' + width +
+        ' /Height ' + height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 ' +
+        '/Filter /DCTDecode /Length ' + jpegBytes.length + ' >>\nstream\n'),
+      jpegBytes,
       pdfAscii('\nendstream')
     ]);
-  });
+  }
 
   const xrefOffset = byteOffset;
   let xref = 'xref\n0 ' + (objectCount + 1) + '\n0000000000 65535 f \n';
@@ -1006,13 +1039,16 @@ async function downloadLapPdf(record) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const stamp = record.timestamp ? new Date(record.timestamp) : new Date();
-    const datePart = Number.isNaN(stamp.getTime()) ? 'record' : stamp.toISOString().slice(0, 10);
+    const datePart = Number.isNaN(stamp.getTime()) ? 'record' :
+      String(stamp.getFullYear()).padStart(4, '0') + '-' +
+      String(stamp.getMonth() + 1).padStart(2, '0') + '-' +
+      String(stamp.getDate()).padStart(2, '0');
     link.href = url;
     link.download = 'CHRONO_ラップ記録_' + datePart + '.pdf';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
     toast('PDFをダウンロードしました');
   } catch (error) {
     toast('PDFを作成できませんでした。もう一度お試しください');
