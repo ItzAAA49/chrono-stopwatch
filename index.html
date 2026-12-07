@@ -491,29 +491,37 @@ body>.wrap { position:relative; z-index:1; }
 @media(prefers-reduced-motion:reduce){.chrono-shake,.chrono-lap-celebrate .fullscreen-stopwatch-panel,#timerView.chrono-pressure-enabled .timerdisplay{animation:none!important}}
 @media(max-width:700px){.fun-settings-modal{width:calc(100vw - 18px);max-height:calc(100dvh - 18px)}.fun-settings-header{padding:16px 15px 12px}.fun-settings-content{padding:2px 15px}.fun-settings-footer{padding:11px 14px}.fun-settings-footer>span{max-width:55%}}
 /* One original arrow cursor is the default across CHRONO. */
-body.chrono-global-cursor,body.chrono-global-cursor *{
-  cursor:var(--chrono-global-cursor,auto)!important;
+body.chrono-global-cursor-active,body.chrono-global-cursor-active *{
+  cursor:none!important;
 }
-
-/* Restore the familiar hand pointer on interactive controls and links. */
-body.chrono-global-cursor button:not(:disabled),
-body.chrono-global-cursor button:not(:disabled) *,
-body.chrono-global-cursor a[href],
-body.chrono-global-cursor a[href] *,
-body.chrono-global-cursor [role="button"]:not([aria-disabled="true"]),
-body.chrono-global-cursor [role="button"]:not([aria-disabled="true"]) *,
-body.chrono-global-cursor input[type="button"],
-body.chrono-global-cursor input[type="submit"],
-body.chrono-global-cursor input[type="reset"],
-body.chrono-global-cursor input[type="checkbox"],
-body.chrono-global-cursor input[type="radio"],
-body.chrono-global-cursor input[type="range"],
-body.chrono-global-cursor input[type="color"],
-body.chrono-global-cursor label[for],
-body.chrono-global-cursor summary,
-body.chrono-global-cursor select{
+body.chrono-global-cursor-active button:not(:disabled),
+body.chrono-global-cursor-active button:not(:disabled) *,
+body.chrono-global-cursor-active a[href],
+body.chrono-global-cursor-active a[href] *,
+body.chrono-global-cursor-active [role="button"]:not([aria-disabled="true"]),
+body.chrono-global-cursor-active [role="button"]:not([aria-disabled="true"]) *,
+body.chrono-global-cursor-active input[type="button"],
+body.chrono-global-cursor-active input[type="submit"],
+body.chrono-global-cursor-active input[type="reset"],
+body.chrono-global-cursor-active input[type="checkbox"],
+body.chrono-global-cursor-active input[type="radio"],
+body.chrono-global-cursor-active input[type="range"],
+body.chrono-global-cursor-active input[type="color"],
+body.chrono-global-cursor-active label[for],
+body.chrono-global-cursor-active summary,
+body.chrono-global-cursor-active select{
   cursor:pointer!important;
 }
+body.chrono-global-cursor-active input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+body.chrono-global-cursor-active textarea,
+body.chrono-global-cursor-active [contenteditable="true"]{
+  cursor:text!important;
+}
+#chronoCursorVisual{
+  position:fixed;left:0;top:0;z-index:10050;display:none;
+  pointer-events:none;max-width:none;max-height:none;
+}
+#chronoCursorVisual.visible{display:block}
 
 .fun-cursor-select{box-sizing:border-box;display:block;width:100%;min-width:0;margin-top:10px;padding:9px 30px 9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel-alt);color:var(--text);font:inherit;font-size:12px;font-weight:700;accent-color:var(--accent)}
 .fun-cursor-theme-note{margin-top:7px!important;font-size:11px!important;color:var(--accent)!important}
@@ -630,8 +638,9 @@ body.chrono-global-cursor select{
     </div>
     <div class="fun-settings-content">
       <div class="fun-setting">
-        <div class="fun-setting-top"><div>マウス感度</div><output>端末側で設定</output></div>
-        <p>マウスの移動速度はWebサイト側から変更できません。Chromebook本体の「設定」アプリにある「デバイス」から調整してください。</p>
+        <div class="fun-setting-top"><label for="funMouseSize">マウスの大きさ</label><output id="funMouseSizeValue">2%</output></div>
+        <input id="funMouseSize" type="range" min="0" max="100" step="1" value="2">
+        <p>0%でカーソルは見えなくなり、100%で画面を覆うほど大きくなります。これはカーソル画像の大きさです。</p>
       </div>
       <div class="fun-setting">
         <div class="fun-setting-top"><label for="funCursorStyle">カーソルデザイン</label><output id="funCursorStyleValue">矢印型（標準）</output></div>
@@ -668,6 +677,7 @@ body.chrono-global-cursor select{
   </section>
 </div>
 <div class="toast" id="toast"></div>
+<canvas id="chronoCursorVisual" aria-hidden="true"></canvas>
 <script>
 'use strict';
 
@@ -803,6 +813,11 @@ document.addEventListener('fullscreenchange', () => {
   const active = !!document.fullscreenElement;
   $('fullScreenBtn').textContent = active ? '全画面を終了' : '全画面';
   $('exitFullscreenBtn').textContent = active ? '全画面を終了' : '全画面';
+  const cursorVisual=$('chronoCursorVisual');
+  if(cursorVisual){
+    if(document.fullscreenElement)document.fullscreenElement.appendChild(cursorVisual);
+    else document.body.appendChild(cursorVisual);
+  }
 });
 
 const STORE = 'chronoRecords_v2';
@@ -2168,7 +2183,7 @@ $('themeBackgroundRemove').onclick=()=>{
 
 const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
 const KEYBOARD_SHORTCUTS_KEY='chronoKeyboardShortcuts_v1';
-const FUN_SETTINGS_DEFAULTS={cursorStyle:'arrow',screenShake:true,timerPressure:true,lapCelebration:true};
+const FUN_SETTINGS_DEFAULTS={cursorStyle:'arrow',mouseSize:2,screenShake:true,timerPressure:true,lapCelebration:true};
 const KEYBOARD_SHORTCUTS_DEFAULTS={toggle:'Space',lap:'KeyL'};
 let keyBindings={...KEYBOARD_SHORTCUTS_DEFAULTS};
 let pendingKeyBinding=null;
@@ -2179,6 +2194,8 @@ function readFunSettings(){
     const asEnabled=(value,fallback)=>typeof value==='boolean'?value:(value===undefined?fallback:Number(value)>0);
     return {
       cursorStyle:['arrow','circle','ring','square','crosshair'].includes(saved.cursorStyle)?saved.cursorStyle:FUN_SETTINGS_DEFAULTS.cursorStyle,
+      mouseSize:Number.isFinite(Number(saved.mouseSize))&&saved.mouseSize!==undefined
+        ?Math.max(0,Math.min(100,Number(saved.mouseSize))):FUN_SETTINGS_DEFAULTS.mouseSize,
       screenShake:asEnabled(saved.screenShake,FUN_SETTINGS_DEFAULTS.screenShake),
       timerPressure:asEnabled(saved.timerPressure,FUN_SETTINGS_DEFAULTS.timerPressure),
       lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
@@ -2245,13 +2262,15 @@ function cancelKeyCapture(){
   renderKeyboardShortcuts();
 }
 function saveFunSettings(){
-  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:7}));}catch(error){toast('設定を保存できませんでした');}
+  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify({...funSettings,cursorVersion:8}));}catch(error){toast('設定を保存できませんでした');}
 }
 function syncTimerPressure(){
   const enabled=!!(timerRunning&&funSettings.timerPressure);
   $('timerView').classList.toggle('chrono-pressure-enabled',enabled);
 }
 function applyFunSettings(){
+  $('funMouseSize').value=String(funSettings.mouseSize);
+  $('funMouseSizeValue').textContent=funSettings.mouseSize+'%';
   $('funCursorStyle').value=funSettings.cursorStyle;
   $('funCursorStyleValue').textContent=({
     arrow:'矢印型（標準）',
@@ -2295,6 +2314,12 @@ document.addEventListener('fullscreenchange',()=>{
 });
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
+});
+$('funMouseSize').addEventListener('input',event=>{
+  funSettings.mouseSize=Math.max(0,Math.min(100,Number(event.target.value)||0));
+  $('funMouseSizeValue').textContent=funSettings.mouseSize+'%';
+  updateNativeCursor();
+  saveFunSettings();
 });
 $('funCursorStyle').addEventListener('change',event=>{
   const style=event.target.value;
@@ -2341,115 +2366,169 @@ $('funSettingsReset').onclick=()=>{
   $('funKeybindStatus').textContent='キーボード設定を初期値に戻しました。';
   toast('どうでもいい設定を初期化しました');
 };
+let cursorHotspotX=0;
+let cursorHotspotY=0;
+let lastCursorPointer=null;
+const CURSOR_HAND_SELECTOR=[
+  'button:not(:disabled)','a[href]','[role="button"]:not([aria-disabled="true"])',
+  'input[type="button"]','input[type="submit"]','input[type="reset"]',
+  'input[type="checkbox"]','input[type="radio"]','input[type="range"]','input[type="color"]',
+  'label[for]','summary','select'
+].join(',');
+
+function moveCustomCursor(x,y,target){
+  const visual=$('chronoCursorVisual');
+  if(!visual)return;
+  const element=target instanceof Element?target:document.elementFromPoint(x,y);
+  const overHand=!!(element&&element.closest(CURSOR_HAND_SELECTOR));
+  if(funSettings.mouseSize<=0||overHand){
+    visual.classList.remove('visible');
+    return;
+  }
+  visual.style.transform='translate3d('+(x-cursorHotspotX)+'px,'+(y-cursorHotspotY)+'px,0)';
+  visual.classList.add('visible');
+}
 function updateNativeCursor(){
-  document.body.classList.remove('chrono-global-cursor');
-  document.body.style.removeProperty('--chrono-global-cursor');
+  const visual=$('chronoCursorVisual');
+  if(!visual)return;
   const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00d9a3';
   const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#00d9a3';
   const style=['arrow','circle','ring','square','crosshair'].includes(funSettings.cursorStyle)
     ?funSettings.cursorStyle:'arrow';
-  const canvas=document.createElement('canvas');
-  const ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  let hotspotX=16,hotspotY=16;
+  const canvasContext=visual.getContext('2d');
+  if(!canvasContext)return;
+
+  if(funSettings.mouseSize<=0){
+    visual.width=1;visual.height=1;
+    visual.style.width='1px';visual.style.height='1px';
+    visual.classList.remove('visible');
+    cursorHotspotX=0;cursorHotspotY=0;
+    return;
+  }
+
+  const baseWidth=style==='arrow'?36:32;
+  const baseHeight=style==='arrow'?44:32;
+  const shapeExtent=style==='arrow'?44:style==='circle'?17:style==='ring'?18:style==='square'?20:28;
+  const wantedExtent=Math.hypot(window.innerWidth,window.innerHeight)*(funSettings.mouseSize/100);
+  const scale=wantedExtent/shapeExtent;
+  visual.width=Math.max(1,Math.ceil(baseWidth*scale));
+  visual.height=Math.max(1,Math.ceil(baseHeight*scale));
+  visual.style.width=visual.width+'px';
+  visual.style.height=visual.height+'px';
+  canvasContext.clearRect(0,0,visual.width,visual.height);
+  canvasContext.setTransform(scale,0,0,scale,0,0);
+  canvasContext.lineCap='round';
 
   if(style==='arrow'){
-    canvas.width=36;
-    canvas.height=44;
-    hotspotX=3;
-    hotspotY=2;
-    // Original CHRONO arrow pointer.
-    ctx.lineJoin='round';
-    ctx.lineCap='round';
-    ctx.shadowColor='rgba(0,0,0,.24)';
-    ctx.shadowBlur=1.5;
-    ctx.beginPath();
-    ctx.moveTo(3,2);
-    ctx.lineTo(3,34);
-    ctx.lineTo(11,26);
-    ctx.lineTo(18,41);
-    ctx.lineTo(25,37.8);
-    ctx.lineTo(18,22.8);
-    ctx.lineTo(32,21.5);
-    ctx.closePath();
-    ctx.fillStyle='#ffffff';
-    ctx.strokeStyle='#101827';
-    ctx.lineWidth=3.4;
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowColor='transparent';
-    ctx.beginPath();
-    ctx.moveTo(6.3,8.2);
-    ctx.lineTo(6.3,26.1);
-    ctx.lineTo(10.7,21.8);
-    ctx.strokeStyle=color;
-    ctx.lineWidth=1.45;
-    ctx.stroke();
+    cursorHotspotX=3*scale;
+    cursorHotspotY=2*scale;
+    canvasContext.lineJoin='round';
+    canvasContext.shadowColor='rgba(0,0,0,.24)';
+    canvasContext.shadowBlur=1.5;
+    canvasContext.beginPath();
+    canvasContext.moveTo(3,2);
+    canvasContext.lineTo(3,34);
+    canvasContext.lineTo(11,26);
+    canvasContext.lineTo(18,41);
+    canvasContext.lineTo(25,37.8);
+    canvasContext.lineTo(18,22.8);
+    canvasContext.lineTo(32,21.5);
+    canvasContext.closePath();
+    canvasContext.fillStyle='#ffffff';
+    canvasContext.strokeStyle='#101827';
+    canvasContext.lineWidth=3.4;
+    canvasContext.fill();
+    canvasContext.stroke();
+    canvasContext.shadowColor='transparent';
+    canvasContext.beginPath();
+    canvasContext.moveTo(6.3,8.2);
+    canvasContext.lineTo(6.3,26.1);
+    canvasContext.lineTo(10.7,21.8);
+    canvasContext.strokeStyle=color;
+    canvasContext.lineWidth=1.45;
+    canvasContext.stroke();
   }else{
-    canvas.width=32;
-    canvas.height=32;
-    ctx.lineCap='round';
+    cursorHotspotX=16*scale;
+    cursorHotspotY=16*scale;
     if(style==='circle'){
-      ctx.beginPath();
-      ctx.arc(16,16,8.5,0,Math.PI*2);
-      ctx.fillStyle=color;
-      ctx.strokeStyle='#101827';
-      ctx.lineWidth=3;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(16,16,3,0,Math.PI*2);
-      ctx.fillStyle='#ffffff';
-      ctx.fill();
+      canvasContext.beginPath();
+      canvasContext.arc(16,16,8.5,0,Math.PI*2);
+      canvasContext.fillStyle=color;
+      canvasContext.strokeStyle='#101827';
+      canvasContext.lineWidth=3;
+      canvasContext.fill();
+      canvasContext.stroke();
+      canvasContext.beginPath();
+      canvasContext.arc(16,16,3,0,Math.PI*2);
+      canvasContext.fillStyle='#ffffff';
+      canvasContext.fill();
     }else if(style==='ring'){
-      ctx.beginPath();
-      ctx.arc(16,16,9,0,Math.PI*2);
-      ctx.strokeStyle='#101827';
-      ctx.lineWidth=5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(16,16,9,0,Math.PI*2);
-      ctx.strokeStyle=color;
-      ctx.lineWidth=2.6;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(16,16,2,0,Math.PI*2);
-      ctx.fillStyle=color;
-      ctx.fill();
+      canvasContext.beginPath();
+      canvasContext.arc(16,16,9,0,Math.PI*2);
+      canvasContext.strokeStyle='#101827';
+      canvasContext.lineWidth=5;
+      canvasContext.stroke();
+      canvasContext.beginPath();
+      canvasContext.arc(16,16,9,0,Math.PI*2);
+      canvasContext.strokeStyle=color;
+      canvasContext.lineWidth=2.6;
+      canvasContext.stroke();
+      canvasContext.beginPath();
+      canvasContext.arc(16,16,2,0,Math.PI*2);
+      canvasContext.fillStyle=color;
+      canvasContext.fill();
     }else if(style==='square'){
-      ctx.fillStyle='#101827';
-      ctx.fillRect(6,6,20,20);
-      ctx.fillStyle=color;
-      ctx.fillRect(8.5,8.5,15,15);
-      ctx.fillStyle='#ffffff';
-      ctx.fillRect(13,13,6,6);
+      canvasContext.fillStyle='#101827';
+      canvasContext.fillRect(6,6,20,20);
+      canvasContext.fillStyle=color;
+      canvasContext.fillRect(8.5,8.5,15,15);
+      canvasContext.fillStyle='#ffffff';
+      canvasContext.fillRect(13,13,6,6);
     }else{
       const drawCross=()=>{
-        ctx.beginPath();
-        ctx.moveTo(16,2);ctx.lineTo(16,11);
-        ctx.moveTo(16,21);ctx.lineTo(16,30);
-        ctx.moveTo(2,16);ctx.lineTo(11,16);
-        ctx.moveTo(21,16);ctx.lineTo(30,16);
-        ctx.stroke();
+        canvasContext.beginPath();
+        canvasContext.moveTo(16,2);canvasContext.lineTo(16,11);
+        canvasContext.moveTo(16,21);canvasContext.lineTo(16,30);
+        canvasContext.moveTo(2,16);canvasContext.lineTo(11,16);
+        canvasContext.moveTo(21,16);canvasContext.lineTo(30,16);
+        canvasContext.stroke();
       };
-      ctx.strokeStyle='#101827';
-      ctx.lineWidth=4;
+      canvasContext.strokeStyle='#101827';
+      canvasContext.lineWidth=4;
       drawCross();
-      ctx.strokeStyle=color;
-      ctx.lineWidth=2;
+      canvasContext.strokeStyle=color;
+      canvasContext.lineWidth=2;
       drawCross();
-      ctx.beginPath();
-      ctx.arc(16,16,2,0,Math.PI*2);
-      ctx.fillStyle='#ffffff';
-      ctx.fill();
+      canvasContext.beginPath();
+      canvasContext.arc(16,16,2,0,Math.PI*2);
+      canvasContext.fillStyle='#ffffff';
+      canvasContext.fill();
     }
   }
-  document.body.style.setProperty(
-    '--chrono-global-cursor',
-    'url("'+canvas.toDataURL('image/png')+'") '+hotspotX+' '+hotspotY+', auto'
-  );
-  document.body.classList.add('chrono-global-cursor');
+
+  if(lastCursorPointer){
+    const target=document.elementFromPoint(lastCursorPointer.x,lastCursorPointer.y);
+    moveCustomCursor(lastCursorPointer.x,lastCursorPointer.y,target);
+  }
 }
+document.addEventListener('pointermove',event=>{
+  if(event.pointerType==='touch')return;
+  lastCursorPointer={x:event.clientX,y:event.clientY};
+  document.body.classList.add('chrono-global-cursor-active');
+  moveCustomCursor(event.clientX,event.clientY,event.target);
+},{passive:true});
+document.addEventListener('pointerout',event=>{
+  if(event.relatedTarget===null){
+    $('chronoCursorVisual').classList.remove('visible');
+    document.body.classList.remove('chrono-global-cursor-active');
+  }
+});
+window.addEventListener('blur',()=>{
+  $('chronoCursorVisual').classList.remove('visible');
+  document.body.classList.remove('chrono-global-cursor-active');
+});
+window.addEventListener('resize',()=>updateNativeCursor());
+
 document.addEventListener('click',event=>{
   if(!funSettings.screenShake)return;
   if(event.target instanceof Element&&event.target.closest('.fun-settings-overlay,.theme-overlay'))return;
