@@ -1637,6 +1637,7 @@ function themeColorsToVars(colors) {
   root.setProperty('--muted',colors.sub);
   root.setProperty('--accent',colors.main);
   root.setProperty('--accent2',colors.caret);
+  if(document.body.classList.contains('chrono-fps-mode'))updateFpsCursor();
   // Evaluate timer digits against the timer panel's active theme color.
   const timerDisplayBackground=colors.subAlt;
   const timerDisplayCandidates=[colors.main,colors.caret,colors.text,colors.sub];
@@ -2441,16 +2442,60 @@ cursorAura=document.createElement('div');
 cursorAura.id='chronoCursorAura';
 cursorAura.setAttribute('aria-hidden','true');
 document.body.appendChild(cursorAura);
-document.addEventListener('pointermove',event=>{
-  if(event.pointerType==='touch')return;
-  if(document.pointerLockElement===document.body){
-    const scale=funSettings.mouseSensitivity/100;
-    const half=13;
-    cursorPositionX=Math.max(half,Math.min(window.innerWidth-half,cursorPositionX+(event.movementX||0)*scale));
-    cursorPositionY=Math.max(half,Math.min(window.innerHeight-half,cursorPositionY+(event.movementY||0)*scale));
-    cursorAura.style.transform='translate3d('+(cursorPositionX-half)+'px,'+(cursorPositionY-half)+'px,0)';
+function updateFpsCursor(){
+  const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00d9a3';
+  const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#00d9a3';
+  const canvas=document.createElement('canvas');
+  canvas.width=32;
+  canvas.height=32;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const drawArms=()=>{
+    ctx.beginPath();
+    ctx.moveTo(16,1);ctx.lineTo(16,10);
+    ctx.moveTo(16,22);ctx.lineTo(16,31);
+    ctx.moveTo(1,16);ctx.lineTo(10,16);
+    ctx.moveTo(22,16);ctx.lineTo(31,16);
+    ctx.stroke();
+  };
+  ctx.lineCap='square';
+  ctx.strokeStyle='#111827';
+  ctx.lineWidth=4;
+  drawArms();
+  ctx.strokeStyle=color;
+  ctx.lineWidth=2;
+  drawArms();
+  ctx.fillStyle='#111827';
+  ctx.beginPath();ctx.arc(16,16,3.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.arc(16,16,1.7,0,Math.PI*2);ctx.fill();
+  document.body.style.setProperty('--chrono-fps-cursor','url("'+canvas.toDataURL('image/png')+'") 16 16, crosshair');
+}
+function setFpsMode(active){
+  if(active){
+    updateFpsCursor();
+    if(cursorFrame)cancelAnimationFrame(cursorFrame);
+    cursorFrame=0;
+    cursorHasPosition=false;
+    cursorAura.classList.remove('visible');
+    document.body.classList.remove('chrono-custom-cursor');
+    document.body.classList.add('chrono-fps-mode');
+    $('fpsModeStatus').textContent='FPSモード中。カーソル自体が照準に変わります。Escキーで終了できます。';
+    $('fpsModeStart').textContent='FPSモード中';
+    $('fpsModeStart').disabled=true;
+    toast('FPSモード開始：カーソルが照準に変わりました / Escで終了');
     return;
   }
+  document.body.classList.remove('chrono-fps-mode');
+  document.body.classList.toggle('chrono-custom-cursor',funSettings.mouseSensitivity>0);
+  cursorAura.classList.remove('visible');
+  cursorHasPosition=false;
+  $('fpsModeStatus').textContent='開始後はEscキーでいつでも終了できます。';
+  $('fpsModeStart').textContent='FPSモードを開始';
+  $('fpsModeStart').disabled=false;
+}
+document.addEventListener('pointermove',event=>{
+  if(event.pointerType==='touch'||document.body.classList.contains('chrono-fps-mode'))return;
   if(!funSettings.mouseSensitivity)return;
   if(!cursorAura.classList.contains('visible')){
     setCustomCursorTarget(event.clientX,event.clientY,true);
@@ -2460,57 +2505,15 @@ document.addEventListener('pointermove',event=>{
   setCustomCursorTarget(event.clientX,event.clientY);
 });
 document.addEventListener('pointerdown',event=>{
-  if(document.pointerLockElement===document.body){event.preventDefault();return;}
-  if(event.pointerType==='touch'||!funSettings.mouseSensitivity)return;
+  if(document.body.classList.contains('chrono-fps-mode')||event.pointerType==='touch'||!funSettings.mouseSensitivity)return;
   setCustomCursorTarget(event.clientX,event.clientY,true);
   cursorAura.classList.add('visible');
 },true);
 document.addEventListener('pointerleave',()=>{
-  if(document.pointerLockElement===document.body)return;
   if(cursorFrame)cancelAnimationFrame(cursorFrame);
   cursorFrame=0;
   cursorHasPosition=false;
   cursorAura.classList.remove('visible');
-});
-let fpsForwardingClick=false;
-document.addEventListener('click',event=>{
-  if(document.pointerLockElement!==document.body||fpsForwardingClick)return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  const hit=document.elementFromPoint(cursorPositionX,cursorPositionY);
-  if(!hit)return;
-  const target=hit.closest('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),label,[role="button"]');
-  if(!target)return;
-  fpsForwardingClick=true;
-  try{target.click();}finally{fpsForwardingClick=false;}
-},true);
-document.addEventListener('pointerlockchange',()=>{
-  const active=document.pointerLockElement===document.body;
-  document.body.classList.toggle('chrono-fps-mode',active);
-  if(active){
-    if(cursorFrame)cancelAnimationFrame(cursorFrame);
-    cursorFrame=0;
-    cursorPositionX=Math.max(13,window.innerWidth/2);
-    cursorPositionY=Math.max(13,window.innerHeight/2);
-    cursorAura.classList.remove('cursor-circle','cursor-ring','cursor-crosshair','cursor-square');
-    cursorAura.classList.add('cursor-crosshair','visible');
-    cursorAura.style.transform='translate3d('+(cursorPositionX-13)+'px,'+(cursorPositionY-13)+'px,0)';
-    $('fpsModeStatus').textContent='FPSモード中。Escキーで終了できます。';
-    $('fpsModeStart').textContent='FPSモード中';
-    $('fpsModeStart').disabled=true;
-    toast('FPSモード開始：照準位置をクリックして操作 / Escで終了');
-  }else{
-    cursorAura.classList.remove('visible');
-    cursorHasPosition=false;
-    cursorAura.classList.remove('cursor-circle','cursor-ring','cursor-crosshair','cursor-square');
-    cursorAura.classList.add('cursor-'+funSettings.cursorStyle);
-    $('fpsModeStatus').textContent='開始後はEscキーでいつでも終了できます。';
-    $('fpsModeStart').textContent='FPSモードを開始';
-    $('fpsModeStart').disabled=false;
-  }
-});
-document.addEventListener('pointerlockerror',()=>{
-  toast('FPSモードを開始できませんでした。このブラウザでは操作が制限されている可能性があります。');
 });
 document.addEventListener('click',event=>{
   if(!funSettings.screenShake)return;
