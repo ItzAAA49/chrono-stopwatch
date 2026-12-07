@@ -442,6 +442,45 @@ body>.wrap { position:relative; z-index:1; }
  .saved-record-actions{display:grid;grid-template-columns:1fr;gap:5px}
  .saved-record-actions .btn{width:100%;padding:7px 9px;font-size:11px}
 }
+
+/* Deliberately unnecessary settings */
+.fun-settings-overlay{display:none;position:fixed;inset:0;z-index:10000;padding:14px;align-items:center;justify-content:center;background:rgba(8,13,24,.54);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.fun-settings-overlay.open{display:flex}
+.fun-settings-modal{width:min(620px,calc(100vw - 28px));max-height:min(760px,calc(100dvh - 28px));display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:15px;box-shadow:0 24px 90px rgba(0,0,0,.28)}
+.fun-settings-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 21px 15px;border-bottom:1px solid var(--line)}
+.fun-settings-kicker{font-size:9px;font-weight:850;letter-spacing:.17em;color:var(--accent)}
+.fun-settings-header h2{margin:5px 0 3px;font-size:20px;font-weight:850}
+.fun-settings-header p,.fun-setting p{margin:0;color:var(--muted);font-size:12px;line-height:1.65}
+.fun-settings-close{width:34px;height:34px;flex:0 0 auto;border:0;border-radius:8px;background:var(--panel-alt);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.fun-settings-content{padding:4px 21px;overflow:auto}
+.fun-setting{padding:16px 0;border-bottom:1px solid var(--line)}
+.fun-setting-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.fun-setting-top label,.fun-setting-toggle-row>div>label{font-size:14px;font-weight:800;color:var(--text)}
+.fun-setting output{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);background:var(--soft);padding:5px 9px;border-radius:6px;min-width:54px;text-align:center}
+.fun-setting input[type=range]{display:block;width:100%;accent-color:var(--accent);cursor:pointer;margin:0 0 8px}
+.fun-setting-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.fun-setting-toggle-row p{margin-top:4px}
+.fun-switch{position:relative;display:inline-flex;flex:0 0 auto;width:44px;height:25px}
+.fun-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.fun-switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);cursor:pointer;transition:background .18s}
+.fun-switch span:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s}
+.fun-switch input:checked+span{background:var(--accent)}
+.fun-switch input:checked+span:before{transform:translateX(19px)}
+.fun-switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+.fun-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background:var(--panel);border-top:1px solid var(--line)}
+.fun-settings-footer>span{font-size:10px;color:var(--muted);line-height:1.5}
+.fun-settings-footer .btn{min-width:0;padding:8px 11px;font-size:11px;flex:0 0 auto}
+#chronoCursorAura{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border:1px solid var(--accent);border-radius:50%;background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 13px color-mix(in srgb,var(--accent) 36%,transparent);pointer-events:none;z-index:8000;opacity:0;transform:translate3d(-100px,-100px,0);transition-property:transform,opacity;transition-timing-function:cubic-bezier(.18,.7,.25,1)}
+#chronoCursorAura.visible{opacity:.72}
+.chrono-shake{animation:chronoScreenShake .38s ease both}
+@keyframes chronoScreenShake{0%,100%{transform:translateX(0)}15%{transform:translateX(var(--chrono-shake,3px))}30%{transform:translateX(calc(var(--chrono-shake,3px)*-1))}45%{transform:translateX(calc(var(--chrono-shake,3px)*.65))}60%{transform:translateX(calc(var(--chrono-shake,3px)*-.45))}75%{transform:translateX(calc(var(--chrono-shake,3px)*.2))}}
+#timerView .timerdisplay{transform-origin:center;will-change:transform}
+#timerView.chrono-pressure-enabled .timerdisplay{animation:chronoTimerPressure 1.65s ease-in-out infinite}
+@keyframes chronoTimerPressure{0%,100%{transform:scale(1)}50%{transform:scale(var(--chrono-pressure-scale,1.02))}}
+.chrono-lap-celebrate .fullscreen-stopwatch-panel{animation:chronoLapBlessing .58s ease}
+@keyframes chronoLapBlessing{0%,100%{box-shadow:var(--shadow)}45%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent),0 0 25px color-mix(in srgb,var(--accent) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.chrono-shake,.chrono-lap-celebrate .fullscreen-stopwatch-panel,#timerView.chrono-pressure-enabled .timerdisplay{animation:none!important}}
+@media(max-width:700px){.fun-settings-modal{width:calc(100vw - 18px);max-height:calc(100dvh - 18px)}.fun-settings-header{padding:16px 15px 12px}.fun-settings-content{padding:2px 15px}.fun-settings-footer{padding:11px 14px}.fun-settings-footer>span{max-width:55%}}
 </style></head><body><div class="wrap"><header class="top"><div><div class="brand">
   <span class="brand-mark" aria-hidden="true">
     <svg viewBox="0 0 48 48" role="presentation" focusable="false">
@@ -453,12 +492,13 @@ body>.wrap { position:relative; z-index:1; }
     </svg>
   </span>
   <span class="brand-word">CHRONO</span>
-</div><div class="sub">精密計測 / ストップウォッチ＆タイマー</div></div><div class="top-actions"><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav><button class="theme-open-btn" id="themeOpenBtn" type="button">◐ テーマ</button></div></header>
+</div><div class="sub">精密計測 / ストップウォッチ＆タイマー</div></div><div class="top-actions"><nav class="tabs"><button class="tab active" data-view="stopwatch">ストップウォッチ</button><button class="tab" data-view="timer">タイマー</button><button class="tab" data-view="saved">保存データ</button></nav><button class="theme-open-btn" id="themeOpenBtn" type="button">◐ テーマ</button><button class="theme-open-btn" id="settingsOpenBtn" type="button">⚙ 設定</button></div></header>
 <main id="stopwatchView" class="grid">
 <div class="fullscreen-head">
   <div class="fullscreen-brand">CHRONO<span>.</span><small>ストップウォッチ</small></div>
   <div class="fullscreen-actions">
     <button class="theme-open-btn" id="fullscreenThemeBtn" type="button">◐ テーマ</button>
+    <button class="theme-open-btn" id="fullscreenSettingsBtn" type="button">⚙ 設定</button>
     <button class="fullscreen-exit" id="exitFullscreenBtn" type="button">全画面を終了</button>
   </div>
 </div>
@@ -546,7 +586,37 @@ body>.wrap { position:relative; z-index:1; }
     </div>
   </section>
 </div><main id="timerView" class="grid hidden"><section class="panel"><div class="eyebrow">COUNTDOWN / 02</div><div class="timerdisplay" id="timerClock">00:05:00</div><div class="timerinputs"><div><label>時間</label><input id="hours" type="number" min="0" max="99" value="0"></div><span class="colon">:</span><div><label>分</label><input id="minutes" type="number" min="0" max="59" value="5"></div><span class="colon">:</span><div><label>秒</label><input id="seconds" type="number" min="0" max="59" value="0"></div></div><div class="buttons"><button class="btn" id="timerReset">設定に戻す</button><button class="btn primary" id="timerStart">開始</button></div><div class="status" id="timerStatus" style="margin-top:18px">時間を設定して開始</div><div class="notice">終了時に画面上で通知します</div></section><section class="panel"><div class="eyebrow">QUICK SET / SHORTCUT</div><h2>クイックタイマー</h2><div class="buttons" style="margin-top:22px"><button class="btn" data-min="1">1分</button><button class="btn" data-min="3">3分</button><button class="btn" data-min="5">5分</button><button class="btn" data-min="10">10分</button><button class="btn" data-min="15">15分</button><button class="btn" data-min="30">30分</button></div><div class="notice">ボタンで時間をセット</div></section></main>
-<main id="savedView" class="grid hidden"><section class="panel"><div class="sectionhead"><h2>保存した計測</h2><button class="btn danger small" id="clearSaved">すべて削除</button></div><div id="savedList"><div class="empty">保存データはまだありません</div></div></section><section class="panel"><div class="eyebrow">端末内アーカイブ</div><h2>端末内保存について</h2><p style="color:var(--muted);line-height:1.8;font-size:14px">記録はこのブラウザの端末内だけに保存されます。サーバーへ送信・同期しないため、他端末に保存データが共有されることはありません。ブラウザのデータ削除やシークレットモードでは消えることがあります。</p><button class="btn" id="exportBtn">JSONで書き出す</button><div class="notice">バックアップ用のファイルを保存できます</div></section></main></div><div class="toast" id="toast"></div>
+<main id="savedView" class="grid hidden"><section class="panel"><div class="sectionhead"><h2>保存した計測</h2><button class="btn danger small" id="clearSaved">すべて削除</button></div><div id="savedList"><div class="empty">保存データはまだありません</div></div></section><section class="panel"><div class="eyebrow">端末内アーカイブ</div><h2>端末内保存について</h2><p style="color:var(--muted);line-height:1.8;font-size:14px">記録はこのブラウザの端末内だけに保存されます。サーバーへ送信・同期しないため、他端末に保存データが共有されることはありません。ブラウザのデータ削除やシークレットモードでは消えることがあります。</p><button class="btn" id="exportBtn">JSONで書き出す</button><div class="notice">バックアップ用のファイルを保存できます</div></section></main></div><div class="fun-settings-overlay" id="funSettingsOverlay" aria-hidden="true">
+  <section class="fun-settings-modal" role="dialog" aria-modal="true" aria-labelledby="funSettingsTitle">
+    <div class="fun-settings-header">
+      <div><div class="fun-settings-kicker">ADVANCED / UNNECESSARY</div><h2 id="funSettingsTitle">細かすぎる設定</h2><p>使わなくても困らない。でも、変えられる。</p></div>
+      <button class="fun-settings-close" id="settingsCloseBtn" type="button" aria-label="設定を閉じる">×</button>
+    </div>
+    <div class="fun-settings-content">
+      <div class="fun-setting">
+        <div class="fun-setting-top"><label for="funMouseSensitivity">マウス感度</label><output id="funMouseSensitivityValue">100%</output></div>
+        <input id="funMouseSensitivity" type="range" min="0" max="200" step="5" value="100">
+        <p>CHRONO内の演出リングの追従速度です。OSや本物のマウス設定は変わりません。</p>
+      </div>
+      <div class="fun-setting">
+        <div class="fun-setting-top"><label for="funScreenShake">画面の揺れ</label><output id="funScreenShakeValue">35%</output></div>
+        <input id="funScreenShake" type="range" min="0" max="100" step="5" value="35">
+        <p>ボタンを押すたび、時空が少しだけ動揺します。0%なら冷静です。</p>
+      </div>
+      <div class="fun-setting">
+        <div class="fun-setting-top"><label for="funTimerPressure">タイマーの威圧感</label><output id="funTimerPressureValue">35%</output></div>
+        <input id="funTimerPressure" type="range" min="0" max="100" step="5" value="35">
+        <p>計測中の数字がゆっくり膨らみます。時間の流れは速くなりません。</p>
+      </div>
+      <div class="fun-setting fun-setting-toggle-row">
+        <div><label for="funLapCelebration">ラップ祝福演出</label><p>ラップを記録すると、パネルが一瞬だけ祝福します。</p></div>
+        <label class="fun-switch"><input id="funLapCelebration" type="checkbox" checked><span></span></label>
+      </div>
+    </div>
+    <div class="fun-settings-footer"><span>設定はこの端末のブラウザに保存されます。</span><button class="btn" id="funSettingsReset" type="button">設定を初期化</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
 <script>
 'use strict';
 
@@ -2000,7 +2070,112 @@ $('themeBackgroundFit').addEventListener('click',event=>{
   if(!button)return;
   const settings=getBackgroundSettings();
   settings.fit=button.dataset.bgFit;
-  saveBackgroundSettings(settings);renderBackgroundSettings();
+  saveBackgroundSettings(settings);
+const FUN_SETTINGS_KEY='chronoUnnecessarySettings_v1';
+const FUN_SETTINGS_DEFAULTS={mouseSensitivity:100,screenShake:35,timerPressure:35,lapCelebration:true};
+let funSettings={...FUN_SETTINGS_DEFAULTS};
+let cursorAura=null;
+function readFunSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(FUN_SETTINGS_KEY)||'{}');
+    return {
+      mouseSensitivity:clampInteger(saved.mouseSensitivity??FUN_SETTINGS_DEFAULTS.mouseSensitivity,0,200),
+      screenShake:clampInteger(saved.screenShake??FUN_SETTINGS_DEFAULTS.screenShake,0,100),
+      timerPressure:clampInteger(saved.timerPressure??FUN_SETTINGS_DEFAULTS.timerPressure,0,100),
+      lapCelebration:typeof saved.lapCelebration==='boolean'?saved.lapCelebration:FUN_SETTINGS_DEFAULTS.lapCelebration
+    };
+  }catch(error){return {...FUN_SETTINGS_DEFAULTS};}
+}
+function saveFunSettings(){
+  try{localStorage.setItem(FUN_SETTINGS_KEY,JSON.stringify(funSettings));}catch(error){toast('設定を保存できませんでした');}
+}
+function syncTimerPressure(){
+  const enabled=!!(timerRunning&&funSettings.timerPressure>0);
+  $('timerView').classList.toggle('chrono-pressure-enabled',enabled);
+}
+function applyFunSettings(){
+  $('funMouseSensitivity').value=String(funSettings.mouseSensitivity);
+  $('funScreenShake').value=String(funSettings.screenShake);
+  $('funTimerPressure').value=String(funSettings.timerPressure);
+  $('funLapCelebration').checked=funSettings.lapCelebration;
+  $('funMouseSensitivityValue').textContent=funSettings.mouseSensitivity+'%';
+  $('funScreenShakeValue').textContent=funSettings.screenShake+'%';
+  $('funTimerPressureValue').textContent=funSettings.timerPressure+'%';
+  const mouse=funSettings.mouseSensitivity;
+  if(cursorAura){
+    cursorAura.style.transitionDuration=Math.max(25,370-mouse*1.65)+'ms';
+    cursorAura.style.width=(14+mouse*.035)+'px';
+    cursorAura.style.height=(14+mouse*.035)+'px';
+    cursorAura.style.opacity=mouse===0?'0':'.72';
+    cursorAura.classList.toggle('enabled',mouse>0);
+  }
+  $('timerView').style.setProperty('--chrono-pressure-scale',(1+funSettings.timerPressure/100*.035).toFixed(3));
+  syncTimerPressure();
+}
+function openFunSettings(){
+  const overlay=$('funSettingsOverlay');
+  if(document.fullscreenElement===$('stopwatchView')&&overlay.parentElement!==$('stopwatchView'))$('stopwatchView').appendChild(overlay);
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden','false');
+}
+function closeFunSettings(){
+  const overlay=$('funSettingsOverlay');
+  overlay.classList.remove('open');
+  overlay.setAttribute('aria-hidden','true');
+  if(overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
+}
+$('settingsOpenBtn').onclick=openFunSettings;
+$('fullscreenSettingsBtn').onclick=openFunSettings;
+$('settingsCloseBtn').onclick=closeFunSettings;
+$('funSettingsOverlay').addEventListener('click',event=>{if(event.target===$('funSettingsOverlay'))closeFunSettings();});
+document.addEventListener('fullscreenchange',()=>{
+  const overlay=$('funSettingsOverlay');
+  if(document.fullscreenElement!==$('stopwatchView')&&overlay.parentElement===$('stopwatchView'))$('stopwatchView').after(overlay);
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('funSettingsOverlay').classList.contains('open'))closeFunSettings();
+});
+$('funMouseSensitivity').addEventListener('input',event=>{funSettings.mouseSensitivity=clampInteger(event.target.value,0,200);applyFunSettings();saveFunSettings();});
+$('funScreenShake').addEventListener('input',event=>{funSettings.screenShake=clampInteger(event.target.value,0,100);applyFunSettings();saveFunSettings();});
+$('funTimerPressure').addEventListener('input',event=>{funSettings.timerPressure=clampInteger(event.target.value,0,100);applyFunSettings();saveFunSettings();});
+$('funLapCelebration').addEventListener('change',event=>{funSettings.lapCelebration=!!event.target.checked;saveFunSettings();});
+$('funSettingsReset').onclick=()=>{funSettings={...FUN_SETTINGS_DEFAULTS};applyFunSettings();saveFunSettings();toast('どうでもいい設定を初期化しました');};
+cursorAura=document.createElement('div');
+cursorAura.id='chronoCursorAura';
+cursorAura.setAttribute('aria-hidden','true');
+document.body.appendChild(cursorAura);
+document.addEventListener('pointermove',event=>{
+  if(event.pointerType==='touch'||!funSettings.mouseSensitivity)return;
+  cursorAura.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0)';
+  cursorAura.classList.add('visible');
+});
+document.addEventListener('pointerleave',()=>cursorAura.classList.remove('visible'));
+document.addEventListener('click',event=>{
+  if(!funSettings.screenShake)return;
+  const button=event.target instanceof Element?event.target.closest('button'):null;
+  if(!button||button.disabled)return;
+  const view=button.closest('#stopwatchView,#timerView');
+  if(!view)return;
+  const panel=view.querySelector('.panel');
+  if(!panel)return;
+  panel.style.setProperty('--chrono-shake',((funSettings.screenShake/100)*7).toFixed(2)+'px');
+  panel.classList.remove('chrono-shake');
+  void panel.offsetWidth;
+  panel.classList.add('chrono-shake');
+  panel.addEventListener('animationend',()=>panel.classList.remove('chrono-shake'),{once:true});
+},true);
+$('lapBtn').addEventListener('click',()=>{
+  if(!funSettings.lapCelebration||!running)return;
+  const view=$('stopwatchView');
+  view.classList.remove('chrono-lap-celebrate');
+  void view.offsetWidth;
+  view.classList.add('chrono-lap-celebrate');
+  view.addEventListener('animationend',()=>view.classList.remove('chrono-lap-celebrate'),{once:true});
+});
+funSettings=readFunSettings();
+applyFunSettings();
+
+renderBackgroundSettings();
 });
 ['bgBlur','bgBrightness','bgSaturate','bgOpacity'].forEach(id=>{
   $(id).addEventListener('input',()=>{
